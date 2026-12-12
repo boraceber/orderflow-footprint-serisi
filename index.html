@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Orderflow &amp; Footprint Eğitim Serisi — Christopher Creamer (Thrax)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f7faf5; --text: #162620; --muted: #4d6158;
+    --band: #c5e0cd; --band-light: #e7f3eb; --panel: #ffffff;
+    --line: #d3dfd5; --warm: #a8551b; --accent: #d6127e; --blue: #1c6d88;
+    --btn-active-bg: #162620; --btn-active-text: #f7faf5;
+  }
+  [data-theme="dark"] {
+    --bg: #0e1b17; --text: #e3efe9; --muted: #9bb2a7;
+    --band: #1c4232; --band-light: #143025; --panel: #13261f;
+    --line: #2a4a3c; --warm: #e0925a; --accent: #ff5aab; --blue: #62c3de;
+    --btn-active-bg: #e3efe9; --btn-active-text: #0e1b17;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    background: var(--bg); color: var(--text);
+    font-family: 'Overpass', system-ui, -apple-system, sans-serif;
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .topbar {
+    background: var(--band); border-bottom: 1.5px solid var(--line);
+    padding: 10px 16px; display: flex; align-items: center;
+    justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    flex-shrink: 0;
+  }
+  .brand { font-weight: 800; font-size: 16px; line-height: 1.1; }
+  .brand span { display: block; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+  .nav-pills {
+    display: flex; gap: 6px; overflow-x: auto; max-width: 100%; padding: 2px 0;
+  }
+  button {
+    font-family: inherit; font-size: 14px; font-weight: 700;
+    min-height: 44px; padding: 8px 13px; border-radius: 8px;
+    border: 1.5px solid var(--text); background: var(--panel); color: var(--text);
+    cursor: pointer; white-space: nowrap; flex-shrink: 0;
+  }
+  button:hover { background: var(--band-light); }
+  button.active { background: var(--btn-active-bg); color: var(--btn-active-text); }
+  .frame-wrap { flex: 1; width: 100%; min-height: 0; }
+  iframe { width: 100%; height: 100%; border: none; display: block; background: var(--bg); }
+  @media (max-width: 640px) {
+    .topbar { padding: 8px 12px; gap: 8px; }
+    .brand { font-size: 14.5px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    Orderflow &amp; Footprint Serisi
+    <span>Christopher Creamer (Thrax) • 6 Bölüm</span>
+  </div>
+  <nav class="nav-pills" id="chapterNav" aria-label="Bölümler">
+    <button type="button" data-src="bolum-1.html">1. Açık Artırma</button>
+    <button type="button" data-src="bolum-2.html">2. Delta &amp; VP &amp; FVG</button>
+    <button type="button" data-src="bolum-3.html">3. AR &amp; Seanslar</button>
+    <button type="button" data-src="bolum-4.html">4. Gamma (GEX)</button>
+    <button type="button" data-src="bolum-5.html">5. Giriş Modelleri</button>
+    <button type="button" data-src="bolum-6.html">6. Psikoloji</button>
+  </nav>
+  <button type="button" id="themeBtn">Koyu Tema</button>
+</header>
+
+<div class="frame-wrap">
+  <iframe id="chapterFrame" title="Eğitim Bölümü" src="bolum-1.html"></iframe>
+</div>
+
+<script>
+{
+  const KEY_CH = 'of_active_chapter';
+  const KEY_TH = 'of_theme';
+  function safeGet(k, def) { try { const v = localStorage.getItem(k); return v === null ? def : v; } catch (e) { return def; } }
+  function safeSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+
+  const root = document.documentElement;
+  const themeBtn = document.getElementById('themeBtn');
+  const frame = document.getElementById('chapterFrame');
+  const btns = Array.from(document.querySelectorAll('#chapterNav button'));
+
+  function applyTheme(t) {
+    if (t === 'dark') root.setAttribute('data-theme', 'dark');
+    else root.removeAttribute('data-theme');
+    themeBtn.textContent = t === 'dark' ? 'Açık Tema' : 'Koyu Tema';
+    try {
+      const doc = frame.contentDocument;
+      if (doc && doc.documentElement) {
+        if (t === 'dark') doc.documentElement.setAttribute('data-theme', 'dark');
+        else doc.documentElement.removeAttribute('data-theme');
+      }
+    } catch (e) {}
+  }
+
+  let curTheme = safeGet(KEY_TH, 'light');
+  applyTheme(curTheme);
+  themeBtn.addEventListener('click', () => {
+    curTheme = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    safeSet(KEY_TH, curTheme);
+    applyTheme(curTheme);
+  });
+
+  function loadChapter(src) {
+    safeSet(KEY_CH, src);
+    frame.src = src;
+    btns.forEach(b => b.classList.toggle('active', b.getAttribute('data-src') === src));
+  }
+
+  btns.forEach(b => b.addEventListener('click', () => loadChapter(b.getAttribute('data-src'))));
+  frame.addEventListener('load', () => applyTheme(curTheme));
+
+  const savedCh = safeGet(KEY_CH, 'bolum-1.html');
+  loadChapter(savedCh);
+}
+</script>
+</body>
+</html>

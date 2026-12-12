@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bölüm 3: AR Çerçevesi — Ortam, Konum ve Seans Rotasyonu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f7faf5; --text: #162620; --muted: #4d6158;
+    --band: #c5e0cd; --band-light: #e7f3eb; --panel: #ffffff;
+    --line: #d3dfd5; --warm: #a8551b; --accent: #d6127e; --blue: #1c6d88;
+    --btn-active-bg: #162620; --btn-active-text: #f7faf5;
+  }
+  [data-theme="dark"] {
+    --bg: #0e1b17; --text: #e3efe9; --muted: #9bb2a7;
+    --band: #1c4232; --band-light: #143025; --panel: #13261f;
+    --line: #2a4a3c; --warm: #e0925a; --accent: #ff5aab; --blue: #62c3de;
+    --btn-active-bg: #e3efe9; --btn-active-text: #0e1b17;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; background: var(--bg); color: var(--text);
+    font-family: 'Overpass', system-ui, -apple-system, sans-serif;
+    font-size: 16.5px; line-height: 1.62; overflow-x: hidden;
+  }
+  a { color: var(--blue); text-decoration: underline; text-underline-offset: 3px; }
+  h1, h2, h3, h4 { margin: 0 0 12px 0; font-weight: 800; line-height: 1.08; letter-spacing: -0.02em; }
+  h1 { font-size: clamp(30px, 4.4vw, 48px); }
+  h2 { font-size: clamp(24px, 3vw, 32px); }
+  h3 { font-size: clamp(19px, 2.2vw, 22px); }
+  p { margin: 0 0 14px 0; max-width: 66ch; }
+  button {
+    font-family: inherit; font-size: 15px; font-weight: 700; min-height: 44px; padding: 10px 16px;
+    border-radius: 8px; border: 1.5px solid var(--text); background: var(--panel); color: var(--text);
+    cursor: pointer; transition: background 0.15s, color 0.15s;
+  }
+  button:hover { background: var(--band-light); }
+  button.active { background: var(--btn-active-bg); color: var(--btn-active-text); }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 20px; }
+
+  .hero-band { background: var(--band); border-bottom: 1.5px solid var(--line); padding: 28px 0 32px; }
+  .hero-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+  .series-meta { font-size: 14px; font-weight: 700; color: var(--muted); }
+  .hero-grid { display: grid; grid-template-columns: 1.5fr 1fr; gap: 24px; align-items: start; }
+  .hero-stats { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+  .stat-pill { background: var(--panel); border: 1.5px solid var(--line); border-radius: 8px; padding: 7px 12px; font-size: 14px; font-weight: 700; }
+  .legend-card { background: var(--panel); border: 1.5px solid var(--line); border-radius: 10px; padding: 16px 18px; }
+  .legend-card h3 { font-size: 16px; margin-bottom: 10px; }
+  .legend-row { display: flex; align-items: center; gap: 10px; font-size: 14px; margin-bottom: 7px; }
+  .swatch { width: 14px; height: 14px; border-radius: 3px; flex-shrink: 0; }
+  .hero-interactive { margin-top: 24px; background: var(--panel); border: 1.5px solid var(--line); border-radius: 12px; padding: 18px; }
+  .hero-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .svg-box { width: 100%; overflow: hidden; }
+  .svg-caption { font-size: 13.5px; color: var(--muted); margin-top: 8px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+  .main-grid { display: grid; grid-template-columns: 260px 1fr; gap: 32px; padding: 32px 0 56px; align-items: start; }
+  .sidebar { position: sticky; top: 16px; background: var(--panel); border: 1.5px solid var(--line); border-radius: 12px; padding: 16px; }
+  .progress-head { font-size: 14px; font-weight: 700; margin-bottom: 8px; }
+  .progress-track { height: 8px; background: var(--band-light); border-radius: 99px; overflow: hidden; margin-bottom: 16px; border: 1px solid var(--line); }
+  .progress-fill { height: 100%; background: var(--blue); width: 0%; transition: width 0.25s; }
+  .nav-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .nav-item a { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 8px; text-decoration: none; color: var(--text); font-weight: 600; font-size: 14.5px; }
+  .nav-item a:hover { background: var(--band-light); }
+  .nav-dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--muted); flex-shrink: 0; }
+  .nav-item.done .nav-dot { background: var(--blue); border-color: var(--blue); }
+
+  .module { background: var(--panel); border: 1.5px solid var(--line); border-radius: 14px; padding: 26px; margin-bottom: 28px; }
+  .mod-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; flex-wrap: wrap; border-bottom: 1.5px solid var(--line); padding-bottom: 16px; margin-bottom: 20px; }
+  .mod-tag { display: inline-block; font-size: 13.5px; font-weight: 800; color: var(--blue); margin-bottom: 6px; }
+  .mod-split { display: grid; grid-template-columns: 1.05fr 1fr; gap: 24px; align-items: start; margin-bottom: 20px; }
+  .tool-card { background: var(--band-light); border: 1.5px solid var(--line); border-radius: 10px; padding: 16px; }
+  .input-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  .num-input {
+    width: 100%; min-height: 44px; padding: 8px 10px; border-radius: 8px;
+    border: 1.5px solid var(--text); background: var(--panel); color: var(--text);
+    font-family: inherit; font-size: 15px; font-weight: 700;
+  }
+  .fib-out { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .fib-pill { background: var(--panel); border: 1.5px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 14px; }
+  .fib-pill.sweet { border-color: var(--accent); }
+  .step-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+  .step-counter { font-weight: 800; font-size: 14.5px; color: var(--muted); }
+
+  .example-box { background: var(--band-light); border-left: 4px solid var(--blue); border-radius: 8px; padding: 14px 16px; margin: 16px 0; }
+  .example-box strong { display: block; margin-bottom: 4px; color: var(--blue); }
+  .important-box { background: var(--bg); border-left: 4px solid var(--accent); border-radius: 8px; padding: 14px 16px; margin: 16px 0; }
+  .important-box strong { display: block; margin-bottom: 4px; color: var(--accent); }
+
+  .quiz-box { border-top: 1.5px solid var(--line); padding-top: 18px; margin-top: 20px; }
+  .quiz-q { margin-bottom: 16px; }
+  .quiz-q p { font-weight: 700; margin-bottom: 8px; }
+  .quiz-opts { display: flex; flex-wrap: wrap; gap: 8px; }
+  .quiz-btn { min-height: 44px; text-align: left; font-weight: 600; }
+  .quiz-btn.correct { background: var(--blue); color: #ffffff; border-color: var(--blue); }
+  .quiz-btn.wrong { background: var(--warm); color: #ffffff; border-color: var(--warm); }
+  .quiz-fb { font-size: 14.5px; margin-top: 6px; font-weight: 600; min-height: 20px; }
+  .quiz-fb.ok { color: var(--blue); }
+  .quiz-fb.err { color: var(--warm); }
+  .source-links { margin-top: 18px; padding-top: 12px; border-top: 1px dashed var(--line); font-size: 14px; color: var(--muted); }
+
+  .glossary-section { background: var(--panel); border: 1.5px solid var(--line); border-radius: 14px; padding: 26px; margin-bottom: 36px; }
+  .search-input { width: 100%; max-width: 420px; min-height: 44px; padding: 10px 14px; border-radius: 8px; border: 1.5px solid var(--text); background: var(--bg); color: var(--text); font-family: inherit; font-size: 15.5px; margin-bottom: 16px; }
+  .glossary-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+  .glossary-item { background: var(--bg); border: 1.5px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .glossary-item strong { display: block; font-size: 15.5px; }
+  .glossary-item span { display: block; font-size: 13.5px; color: var(--blue); font-weight: 700; margin-bottom: 4px; }
+  .glossary-item p { font-size: 14px; margin: 0; color: var(--muted); }
+
+  footer { background: var(--band); border-top: 1.5px solid var(--line); padding: 28px 0; }
+  .footer-grid { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .footer-nav { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn-link { display: inline-flex; align-items: center; min-height: 44px; padding: 10px 16px; border-radius: 8px; border: 1.5px solid var(--text); background: var(--panel); color: var(--text); text-decoration: none; font-weight: 700; }
+  .btn-link:hover { background: var(--band-light); }
+  .disclaimer { margin-top: 16px; font-size: 13.5px; color: var(--muted); max-width: 78ch; }
+
+  @media (max-width: 900px) {
+    .hero-grid, .main-grid, .mod-split { grid-template-columns: 1fr; }
+    .sidebar { position: static; }
+    .nav-list { flex-direction: row; overflow-x: auto; padding-bottom: 6px; }
+    .nav-item { flex-shrink: 0; }
+  }
+  @media (max-width: 560px) {
+    .wrap { padding: 0 14px; }
+    .module { padding: 18px 14px; }
+    .input-grid, .fib-out { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header class="hero-band">
+  <div class="wrap">
+    <div class="hero-top">
+      <div class="series-meta">Christopher Creamer (Thrax) — Orderflow &amp; Footprint Serisi • Bölüm 3 / 6</div>
+      <button type="button" id="themeToggle">Koyu Tema</button>
+    </div>
+
+    <div class="hero-grid">
+      <div>
+        <h1>AR Çerçevesi: Ortam, Konum ve Seans Rotasyonu</h1>
+        <p>Footprint üzerinde harika bir emilim görsen bile yanlış yerdeyse para kazandırmaz. Bu bölümde 4 katmanlı Auction Resolution (AR) çerçevesini, 0.705–0.886 Premium/Discount bölgesini ve Asya-Londra-New York seanslarının piyasa yolunu nasıl çizdiğini öğreneceksin.</p>
+        <div class="hero-stats">
+          <div class="stat-pill">3 Video</div>
+          <div class="stat-pill">3 Modül</div>
+          <div class="stat-pill">3 İnteraktif Araç</div>
+          <div class="stat-pill">Önkoşul: Bölüm 1–2</div>
+        </div>
+      </div>
+
+      <div class="legend-card">
+        <h3>Seri Renk Anlamları</h3>
+        <div class="legend-row"><span class="swatch" style="background: var(--band);"></span><span>Yeşil bant: Asya aralığı / İndirim (Discount) alanı</span></div>
+        <div class="legend-row"><span class="swatch" style="background: var(--blue);"></span><span>Mavi: İndirimli bölge / NY yön çözümü</span></div>
+        <div class="legend-row"><span class="swatch" style="background: var(--warm);"></span><span>Turuncu: Pahalı (Premium) / Londra süpürme riski</span></div>
+        <div class="legend-row"><span class="swatch" style="background: var(--accent);"></span><span>Pembe: 0.705–0.886 Tatlı Nokta / Kilit Eşik</span></div>
+      </div>
+    </div>
+
+    <div class="hero-interactive">
+      <div class="hero-controls">
+        <button type="button" class="hero-sc-btn active" data-sc="1">Katman 1: Ortam</button>
+        <button type="button" class="hero-sc-btn" data-sc="2">Katman 2: Konum</button>
+        <button type="button" class="hero-sc-btn" data-sc="3">Katman 3: Yol (Seans)</button>
+        <button type="button" class="hero-sc-btn" data-sc="4">Katman 4: Orderflow Onayı</button>
+      </div>
+      <div class="svg-box" id="heroSvgBox"></div>
+      <div class="svg-caption">
+        <span id="heroExplain">Katman 1 (Ortam): Piyasa genişleme (trend) içinde mi, dengeli rotasyonda mı yoksa sıkışık testere (chop) halinde mi?</span>
+        <span>temsili, gerçek veri değil</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap main-grid">
+  <aside class="sidebar">
+    <div class="progress-head" id="progressText">0 / 3 modül tamamlandı</div>
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    <ul class="nav-list">
+      <li class="nav-item" data-mod="m1"><a href="#m1"><span class="nav-dot"></span>Modül 1: AR Çerçevesi</a></li>
+      <li class="nav-item" data-mod="m2"><a href="#m2"><span class="nav-dot"></span>Modül 2: Premium / Discount</a></li>
+      <li class="nav-item" data-mod="m3"><a href="#m3"><span class="nav-dot"></span>Modül 3: Seans &amp; Volatilite</a></li>
+    </ul>
+  </aside>
+
+  <div>
+    <!-- MODÜL 1 -->
+    <section class="module" id="m1">
+      <div class="mod-header">
+        <div>
+          <span class="mod-tag">Modül 1</span>
+          <h2>4 Katmanlı AR (Auction Resolution) Çerçevesi</h2>
+        </div>
+        <button type="button" class="mod-done-btn" data-done="m1">Tamamladım</button>
+      </div>
+
+      <div class="mod-split">
+        <div>
+          <p>Christopher Creamer, 12 aylık kazanç serisinin arkasında tek bir gizli indikatör değil, <strong>4 katmanlı Auction Resolution (AR)</strong> süzgeci olduğunu anlatır. Bir işlem açmadan önce fiyatın bu 4 kapıdan sırayla geçmesi gerekir:</p>
+          <p><strong>1. Ortam (Environment):</strong> Piyasa bugün ne yapıyor? (Trend mi, yatay bant mı?)<br>
+          <strong>2. Konum (Location):</strong> Ucuz bir yerde miyiz yoksa pahalı bir yerde mi? (0.705–0.886)<br>
+          <strong>3. Yol (Path):</strong> Seanslar sırasıyla nasıl ilerledi ve opsiyon (GEX) duvarları nerede?<br>
+          <strong>4. Onay (Confirmation):</strong> Tam o bölgede Footprint üzerinde emilim, delta dönüşü veya LVN tepkisi var mı?</p>
+        </div>
+
+        <div class="tool-card">
+          <h3>İnteraktif Süzgeç: AR İşlem Kontrolü</h3>
+          <p style="font-size:14.5px; margin-bottom:10px;">Her katmanı işaretle ve bugünkü kurulumun işleme uygun olup olmadığını gör.</p>
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            <label style="display:flex; gap:10px; align-items:center; font-weight:700;"><input type="checkbox" class="ar-chk" checked> 1. Ortam modele uygun (Chop değil)</label>
+            <label style="display:flex; gap:10px; align-items:center; font-weight:700;"><input type="checkbox" class="ar-chk" checked> 2. Fiyat 0.705–0.886 konumunda</label>
+            <label style="display:flex; gap:10px; align-items:center; font-weight:700;"><input type="checkbox" class="ar-chk"> 3. Londra likidite taraması tamam</label>
+            <label style="display:flex; gap:10px; align-items:center; font-weight:700;"><input type="checkbox" class="ar-chk"> 4. Footprint emilim + delta flip var</label>
+          </div>
+          <div id="arResult" style="margin-top:12px; padding:10px 12px; border-radius:8px; background:var(--panel); border:1.5px solid var(--line); font-weight:800;"></div>
+        </div>
+      </div>
+
+      <div class="quiz-box" data-quiz="q1">
+        <h3>Mini Kontrol</h3>
+        <div class="quiz-q">
+          <p>1. AR çerçevesinde Orderflow (Footprint) onayı kaçıncı sırada yer alır?</p>
+          <div class="quiz-opts">
+            <button type="button" class="quiz-btn" data-ok="0" data-msg="Yanlış. Orderflow ilk katman olursa ortam ve konum hatalarına düşersin.">1. Katman (İlk önce Footprint açılır)</button>
+            <button type="button" class="quiz-btn" data-ok="1" data-msg="Doğru! Ortam, Konum ve Yol süzüldükten sonra en son 4. katmanda Orderflow ile tetik çekilir.">4. Katman (En son onay olarak)</button>
+          </div>
+          <div class="quiz-fb"></div>
+        </div>
+      </div>
+
+      <div class="source-links">
+        Kaynak video: <a href="https://www.youtube.com/watch?v=tm6qCMItaNw" target="_blank" rel="noopener">12-Month WIN STREAK With This Strategy (Simple)</a>
+      </div>
+    </section>
+
+    <!-- MODÜL 2 -->
+    <section class="module" id="m2">
+      <div class="mod-header">
+        <div>
+          <span class="mod-tag">Modül 2</span>
+          <h2>Premium / Discount ve 0.705–0.886 Tatlı Noktası</h2>
+        </div>
+        <button type="button" class="mod-done-btn" data-done="m2">Tamamladım</button>
+      </div>
+
+      <div class="mod-split">
+        <div>
+          <p>Alışverişte bir ürünü tam fiyatından değil, indirimdeyken almak istersin. Piyasada da <strong>Value Area</strong> sınırlarına göre <strong>VAH üstü Pahalı (Premium)</strong>, <strong>VAL altı Ucuz (Discount)</strong>, %50 çizgisi ise Denge (Equilibrium) kabul edilir.</p>
+          <p>Creamer bunu bir al-sat sinyali olarak değil, <strong>konum filtresi ve risk sıkıştırma (risk compression)</strong> aracı olarak kullanır. Yerleşik bir salınım aralığına çektiği Fibonacci ayarları şöyledir: <strong>0.5, 0.62, 0.705, 0.788, 0.886, 1.1</strong>.</p>
+          <p>İşlem aradığı asıl tatlı nokta (sweet spot) <strong>0.705–0.886</strong> aralığıdır. Çünkü burada stop mesafesi kısalır, ödül/risk oranı büyür. Eğer fiyat <strong>0.886</strong> ötesinde mum kapanışı yaparsa bu aralık geçersiz sayılır ve <strong>1.1</strong> hedefi izlenir.</p>
+        </div>
+
+        <div class="tool-card">
+          <h3>İnteraktif Araç: 0.705–0.886 Hesaplayıcı (Long Yön)</h3>
+          <div class="input-grid">
+            <div>
+              <label for="swLow" style="font-size:13.5px; font-weight:700;">Swing Low (Dip)</label>
+              <input type="number" class="num-input" id="swLow" value="25000" step="5">
+            </div>
+            <div>
+              <label for="swHigh" style="font-size:13.5px; font-weight:700;">Swing High (Tepe)</label>
+              <input type="number" class="num-input" id="swHigh" value="25200" step="5">
+            </div>
+          </div>
+          <div class="fib-out" id="fibOut"></div>
+        </div>
+      </div>
+
+      <div class="important-box">
+        <strong>Önemli</strong>
+        Fibonacci aracını yalnızca üst zaman dilimi (HTF) yönüyle uyumlu tarafa çiz. Fiyat 0.705–0.886 bölgesine geldi diye körü körüne limit emir atma; bu bölgede Bölüm 2'deki orderflow onayını bekle.
+      </div>
+
+      <div class="quiz-box" data-quiz="q2">
+        <h3>Mini Kontrol</h3>
+        <div class="quiz-q">
+          <p>1. Fiyat 0.886 seviyesinin ötesinde mum kapanışı yaparsa ne olur?</p>
+          <div class="quiz-opts">
+            <button type="button" class="quiz-btn" data-ok="1" data-msg="Doğru! 0.886 ötesi kapanış mevcut aralığı geçersiz kılar ve 1.1 seviyesi hedeflenir.">Mevcut aralık geçersiz olur, 1.1 seviyesi hedeflenir</button>
+            <button type="button" class="quiz-btn" data-ok="0" data-msg="Yanlış. 0.886 ötesinde kapanış yapıyı bozar, ekleme yapılmaz.">Pozisyon iki katına çıkarılır</button>
+          </div>
+          <div class="quiz-fb"></div>
+        </div>
+      </div>
+
+      <div class="source-links">
+        Kaynak video: <a href="https://www.youtube.com/watch?v=y11pylpC-5M" target="_blank" rel="noopener">How I Frame Orderflow Trades Using Premium and Discount</a>
+      </div>
+    </section>
+
+    <!-- MODÜL 3 -->
+    <section class="module" id="m3">
+      <div class="mod-header">
+        <div>
+          <span class="mod-tag">Modül 3</span>
+          <h2>Seans Rotasyonu ve NQ Volatilite Aralığı</h2>
+        </div>
+        <button type="button" class="mod-done-btn" data-done="m3">Tamamladım</button>
+      </div>
+
+      <div class="mod-split">
+        <div>
+          <p>Gün içi fiyat hareketi rastgele değildir; 3 seans birbirini tamamlayan bir hikâye yazar: <strong>Asya Seansı</strong> genelde dar bir denge/aralık kurar. <strong>Londra Seansı</strong> bu aralığın bir ucundaki stopları tarar (manipülasyon / likidite alımı). <strong>New York Seansı</strong> ise GEX seviyelerinin de desteğiyle günün ana yönünü çözer.</p>
+          <p>Creamer ayrıca kendi geliştirdiği <strong>NQ Volatilite Aralığı (Volatility Range)</strong> göstergesini anlatır. Bu gösterge <strong>8 yıllık</strong> NQ OHLC geçmiş verisi ve <strong>20 günlük ATR</strong> (örneğin 278 puan) kullanarak Asya yüksek, düşük, denge ve çeyrek (%25 / %75) seviyelerine sabitlenir.</p>
+          <p>Asya seansı kapandığı anda gösterge yukarı ve aşağı yönde <strong>asimetrik istatistiksel tükenme bölgeleri</strong> çizer ve bir daha yeniden boyama (repaint) yapmaz.</p>
+        </div>
+
+        <div class="tool-card">
+          <h3>Adım Adım Seans Rotasyonu</h3>
+          <div class="svg-box" id="mod3SvgBox"></div>
+          <div class="step-bar">
+            <div style="display:flex; gap:8px;">
+              <button type="button" id="m3Prev">Geri</button>
+              <button type="button" id="m3Next">İleri</button>
+            </div>
+            <span class="step-counter" id="m3Counter">1 / 3</span>
+          </div>
+          <div class="svg-caption">
+            <span id="m3Explain">1. Asya Seansı: Dar bir aralık ve denge (Value) oluşturur.</span>
+            <span>temsili, gerçek veri değil</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="example-box">
+        <strong>Videodaki Örnek</strong>
+        Creamer 4 saatlik eğitim videosunda 20 günlük ATR değeri örneğin <strong>278 puan</strong> iken Asya aralığının kapanışıyla birlikte yukarı/aşağı istatistiksel sınırların nasıl kilitlendiğini ve fiyatın Londra/NY seanslarında bu uç bölgelere yaklaştığında nasıl yavaşladığını gösterir.
+      </div>
+
+      <div class="quiz-box" data-quiz="q3">
+        <h3>Mini Kontrol</h3>
+        <div class="quiz-q">
+          <p>1. NQ Volatilite Aralığı göstergesi hangi veri kombinasyonuna dayanır?</p>
+          <div class="quiz-opts">
+            <button type="button" class="quiz-btn" data-ok="1" data-msg="Doğru! 8 yıllık NQ OHLC geçmişi ile 20 günlük ATR ve Asya aralığı verilerine dayanır.">8 yıllık NQ OHLC verisi + 20 günlük ATR + Asya aralığı</button>
+            <button type="button" class="quiz-btn" data-ok="0" data-msg="Yanlış. Gösterge RSI veya MACD kullanmaz.">14 günlük RSI ve 200 hareketli ortalama</button>
+          </div>
+          <div class="quiz-fb"></div>
+        </div>
+      </div>
+
+      <div class="source-links">
+        Kaynak videolar:
+        <a href="https://www.youtube.com/watch?v=tm6qCMItaNw" target="_blank" rel="noopener">12-Month WIN STREAK With This Strategy</a> •
+        <a href="https://www.youtube.com/watch?v=PkzTQ2_0vpw" target="_blank" rel="noopener">Complete Orderflow Trading Course (AR Model)</a>
+      </div>
+    </section>
+
+    <section class="glossary-section" id="sozluk">
+      <h2>Bölüm 3 Sözlüğü</h2>
+      <input type="search" class="search-input" id="glossarySearch" placeholder="Terim ara (ör. Premium, Asya, ATR)...">
+      <div class="glossary-grid" id="glossaryGrid"></div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="footer-nav">
+        <a class="btn-link" href="bolum-2.html">Önceki: Bölüm 2</a>
+        <a class="btn-link" href="index.html">Seri Ana Sayfası</a>
+        <a class="btn-link" href="bolum-4.html">Sonraki: Bölüm 4 (GEX ve İşlem Seçiciliği)</a>
+      </div>
+      <div style="font-size:14px; font-weight:700; color:var(--muted);">Kaynak: Christopher Creamer | Orderflow Trader</div>
+    </div>
+    <p class="disclaimer">Sorumluluk Notu: Bu içerik yalnızca eğitim amaçlıdır. Yatırım tavsiyesi değildir.</p>
+  </div>
+</footer>
+
+<script>
+{
+  const PREFIX = 'b3_';
+  const MODS = ['m1', 'm2', 'm3'];
+  const GLOSSARY = [
+    { en: 'AR (Auction Resolution)', tr: 'Açık Artırma Çözümleme Çerçevesi', desc: 'Ortam, Konum, Yol ve Orderflow Onayını sırayla süzen 4 katmanlı yöntem.' },
+    { en: 'Premium / Discount', tr: 'Pahalı / Ucuz Bölge', desc: 'VAH üstü pahalı (satış odaklı), VAL altı ucuz (alış odaklı) konum filtresi.' },
+    { en: 'Risk Compression', tr: 'Risk Sıkıştırma', desc: '0.705-0.886 gibi derin çekilmelerde stop mesafesini küçülterek ödül/risk oranını artırmak.' },
+    { en: 'Session Rotation', tr: 'Seans Rotasyonu', desc: 'Asya denge kurar, Londra bir ucu tarar, New York ana yönü çözer.' },
+    { en: '20-Day ATR', tr: '20 Günlük Ortalama Gerçek Aralık', desc: 'Piyasanın son 20 iş günündeki ortalama günlük hareket genişliği.' }
+  ];
+
+  function safeGet(k, def) { try { const v = localStorage.getItem(PREFIX + k); return v === null ? def : v; } catch (e) { return def; } }
+  function safeSet(k, v) { try { localStorage.setItem(PREFIX + k, v); } catch (e) {} }
+
+  const root = document.documentElement, themeBtn = document.getElementById('themeToggle');
+  function applyTheme(t) {
+    if (t === 'dark') root.setAttribute('data-theme', 'dark'); else root.removeAttribute('data-theme');
+    themeBtn.textContent = t === 'dark' ? 'Açık Tema' : 'Koyu Tema';
+  }
+  let curTheme = safeGet('theme', '');
+  if (!curTheme) { try { curTheme = localStorage.getItem('of_theme') || 'light'; } catch (e) { curTheme = 'light'; } }
+  applyTheme(curTheme);
+  themeBtn.addEventListener('click', () => {
+    curTheme = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    safeSet('theme', curTheme); try { localStorage.setItem('of_theme', curTheme); } catch (e) {}
+    applyTheme(curTheme); drawAll();
+  });
+
+  function updateProgress() {
+    let c = 0;
+    MODS.forEach(m => {
+      const ok = safeGet('done_' + m, '0') === '1'; if (ok) c++;
+      const btn = document.querySelector(`.mod-done-btn[data-done="${m}"]`), nav = document.querySelector(`.nav-item[data-mod="${m}"]`);
+      if (btn) { btn.classList.toggle('active', ok); btn.textContent = ok ? 'Tamamlandı' : 'Tamamladım'; }
+      if (nav) nav.classList.toggle('done', ok);
+    });
+    document.getElementById('progressText').textContent = `${c} / ${MODS.length} modül tamamlandı`;
+    document.getElementById('progressFill').style.width = `${(c / MODS.length) * 100}%`;
+  }
+  document.querySelectorAll('.mod-done-btn').forEach(b => b.addEventListener('click', () => {
+    const m = b.getAttribute('data-done');
+    safeSet('done_' + m, safeGet('done_' + m, '0') === '1' ? '0' : '1');
+    updateProgress();
+  }));
+  updateProgress();
+
+  document.querySelectorAll('.quiz-box').forEach(box => box.querySelectorAll('.quiz-q').forEach(q => {
+    const btns = q.querySelectorAll('.quiz-btn'), fb = q.querySelector('.quiz-fb');
+    btns.forEach(b => b.addEventListener('click', () => {
+      btns.forEach(x => x.classList.remove('correct', 'wrong'));
+      const ok = b.getAttribute('data-ok') === '1';
+      b.classList.add(ok ? 'correct' : 'wrong');
+      fb.textContent = b.getAttribute('data-msg'); fb.className = 'quiz-fb ' + (ok ? 'ok' : 'err');
+    }));
+  }));
+
+  const gGrid = document.getElementById('glossaryGrid');
+  function renderGlossary(q) {
+    const f = q.trim().toLowerCase(); gGrid.innerHTML = '';
+    GLOSSARY.filter(i => !f || i.en.toLowerCase().includes(f) || i.tr.toLowerCase().includes(f) || i.desc.toLowerCase().includes(f))
+      .forEach(i => { const d = document.createElement('div'); d.className = 'glossary-item'; d.innerHTML = `<strong>${i.en}</strong><span>${i.tr}</span><p>${i.desc}</p>`; gGrid.appendChild(d); });
+  }
+  document.getElementById('glossarySearch').addEventListener('input', e => renderGlossary(e.target.value));
+  renderGlossary('');
+
+  function cssVar(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+  function makeSvg(w, h) {
+    const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    s.setAttribute('viewBox', `0 0 ${w} ${h}`); s.setAttribute('width', '100%'); s.setAttribute('height', h); s.style.display = 'block';
+    return s;
+  }
+  function el(t, a, txt) { const n = document.createElementNS('http://www.w3.org/2000/svg', t); for (const k in a) n.setAttribute(k, a[k]); if (txt !== undefined) n.textContent = txt; return n; }
+  function label(x, y, txt, col, anchor = 'start', sz = 13) {
+    return el('text', { x, y, fill: col, 'font-size': sz, 'font-weight': '700', 'font-family': 'Overpass, sans-serif', 'text-anchor': anchor, stroke: cssVar('--panel'), 'stroke-width': '4', 'paint-order': 'stroke' }, txt);
+  }
+
+  // Hero 4 Layers
+  let heroLayer = 1;
+  const heroMsgs = {
+    1: 'Katman 1 (Ortam): Piyasa genişleme (trend) içinde mi, dengeli rotasyonda mı yoksa sıkışık testere (chop) halinde mi?',
+    2: 'Katman 2 (Konum): Fiyat 0.705–0.886 indirimli/pahalı tatlı noktasında mı?',
+    3: 'Katman 3 (Yol): Londra Asya likiditesini süpürdü mü ve GEX duvarları nerede?',
+    4: 'Katman 4 (Onay): Footprint üzerinde emilim + delta dönüşü + LVN tepkisi geldi mi?'
+  };
+  document.querySelectorAll('.hero-sc-btn').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.hero-sc-btn').forEach(x => x.classList.remove('active'));
+    b.classList.add('active'); heroLayer = Number(b.getAttribute('data-sc'));
+    document.getElementById('heroExplain').textContent = heroMsgs[heroLayer];
+    drawHero();
+  }));
+
+  function drawHero() {
+    const box = document.getElementById('heroSvgBox');
+    const w = Math.max(300, Math.round(box.clientWidth || 700)), h = 150;
+    const svg = makeSvg(w, h);
+    const names = ['1. Ortam', '2. Konum', '3. Yol', '4. Onay'];
+    const blue = cssVar('--blue'), band = cssVar('--band'), accent = cssVar('--accent'), txt = cssVar('--text'), line = cssVar('--line');
+    const bw = Math.round((w - 80) / 4);
+    names.forEach((n, i) => {
+      const x = 16 + i * (bw + 16);
+      const active = (i + 1) === heroLayer;
+      svg.appendChild(el('rect', { x, y: 35, width: bw, height: 74, rx: 10, fill: active ? (i === 3 ? accent : blue) : band, stroke: active ? txt : line, 'stroke-width': 2 }));
+      svg.appendChild(label(x + bw / 2, 77, n, active ? '#ffffff' : txt, 'middle', 13.5));
+    });
+    box.innerHTML = ''; box.appendChild(svg);
+  }
+
+  // Mod 1 AR Filter
+  function updAr() {
+    const chks = Array.from(document.querySelectorAll('.ar-chk'));
+    const cnt = chks.filter(c => c.checked).length;
+    const res = document.getElementById('arResult');
+    if (cnt === 4) {
+      res.textContent = '4 / 4 Katman Tamam: İşlem açılabilir.';
+      res.style.color = cssVar('--blue');
+    } else {
+      res.textContent = `${cnt} / 4 Katman: Eksik katman var — İşlem açma, bekle.`;
+      res.style.color = cssVar('--warm');
+    }
+  }
+  document.querySelectorAll('.ar-chk').forEach(c => c.addEventListener('change', updAr));
+  updAr();
+
+  // Mod 2 Fib Calculator
+  const swLow = document.getElementById('swLow'), swHigh = document.getElementById('swHigh');
+  function calcFib() {
+    const lo = Number(swLow.value) || 0, hi = Number(swHigh.value) || 0;
+    const diff = hi - lo;
+    const lvls = [
+      { k: '0.500 (Denge)', v: hi - diff * 0.5, sweet: false },
+      { k: '0.620', v: hi - diff * 0.62, sweet: false },
+      { k: '0.705 (Tatlı Nokta Üst)', v: hi - diff * 0.705, sweet: true },
+      { k: '0.788 (Tatlı Nokta Orta)', v: hi - diff * 0.788, sweet: true },
+      { k: '0.886 (İptal Sınırı)', v: hi - diff * 0.886, sweet: true },
+      { k: '1.100 (Kırılım Hedefi)', v: hi - diff * 1.1, sweet: false }
+    ];
+    const out = document.getElementById('fibOut');
+    out.innerHTML = '';
+    lvls.forEach(l => {
+      const d = document.createElement('div');
+      d.className = 'fib-pill' + (l.sweet ? ' sweet' : '');
+      d.innerHTML = `<div style="font-size:12px; color:var(--muted);">${l.k}</div><strong>${l.v.toFixed(2)}</strong>`;
+      out.appendChild(d);
+    });
+  }
+  swLow.addEventListener('input', calcFib);
+  swHigh.addEventListener('input', calcFib);
+  calcFib();
+
+  // Mod 3 Session Step-by-step
+  let m3Step = 1;
+  const m3Texts = [
+    '1. Asya Seansı: Dar bir aralık ve denge (Value) oluşturur.',
+    '2. Londra Seansı: Asya dibini veya tepesini süpürerek likidite alır (Manipülasyon).',
+    '3. New York Seansı: GEX bağlamı ve Orderflow onayıyla ana yönü çözer.'
+  ];
+  function updM3() {
+    document.getElementById('m3Counter').textContent = `${m3Step} / 3`;
+    document.getElementById('m3Explain').textContent = m3Texts[m3Step - 1];
+    drawMod3();
+  }
+  document.getElementById('m3Prev').addEventListener('click', () => { m3Step = m3Step > 1 ? m3Step - 1 : 3; updM3(); });
+  document.getElementById('m3Next').addEventListener('click', () => { m3Step = m3Step < 3 ? m3Step + 1 : 1; updM3(); });
+
+  function drawMod3() {
+    const box = document.getElementById('mod3SvgBox');
+    const w = Math.max(280, Math.round(box.clientWidth || 360)), h = 180;
+    const svg = makeSvg(w, h);
+    const band = cssVar('--band'), blue = cssVar('--blue'), warm = cssVar('--warm'), accent = cssVar('--accent'), txt = cssVar('--text');
+
+    // Asia box
+    const ax = 16, aw = Math.round(w * 0.28);
+    svg.appendChild(el('rect', { x: ax, y: 60, width: aw, height: 64, rx: 6, fill: band }));
+    svg.appendChild(label(ax + aw / 2, 96, 'Asya Aralığı', txt, 'middle', 12));
+
+    if (m3Step >= 2) {
+      const lx = ax + aw + 12, lw = Math.round(w * 0.25);
+      svg.appendChild(el('path', { d: `M ${ax + aw} 92 L ${lx + lw * 0.45} 148 L ${lx + lw} 112`, fill: 'none', stroke: warm, 'stroke-width': 3.5 }));
+      svg.appendChild(el('circle', { cx: lx + lw * 0.45, cy: 148, r: 7, fill: accent }));
+      svg.appendChild(label(lx + lw * 0.45, 168, 'Londra Süpürmesi', warm, 'middle', 11.5));
+    }
+    if (m3Step >= 3) {
+      const nx = ax + aw + 12 + Math.round(w * 0.25);
+      svg.appendChild(el('path', { d: `M ${nx} 112 L ${w - 24} 28`, fill: 'none', stroke: blue, 'stroke-width': 4 }));
+      svg.appendChild(label(w - 24, 22, 'NY Çözümü', blue, 'end', 12.5));
+    }
+    box.innerHTML = ''; box.appendChild(svg);
+  }
+
+  function drawAll() { drawHero(); drawMod3(); }
+  const ro = new ResizeObserver(() => drawAll());
+  ['heroSvgBox', 'mod3SvgBox'].forEach(id => { const n = document.getElementById(id); if (n) ro.observe(n); });
+  drawAll();
+}
+</script>
+</body>
+</html>

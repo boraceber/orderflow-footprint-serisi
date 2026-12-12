@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bölüm 2: Orderflow Verilerini Okumak — Delta, Volume Profile ve FVG</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f7faf5; --text: #162620; --muted: #4d6158;
+    --band: #c5e0cd; --band-light: #e7f3eb; --panel: #ffffff;
+    --line: #d3dfd5; --warm: #a8551b; --accent: #d6127e; --blue: #1c6d88;
+    --btn-active-bg: #162620; --btn-active-text: #f7faf5;
+  }
+  [data-theme="dark"] {
+    --bg: #0e1b17; --text: #e3efe9; --muted: #9bb2a7;
+    --band: #1c4232; --band-light: #143025; --panel: #13261f;
+    --line: #2a4a3c; --warm: #e0925a; --accent: #ff5aab; --blue: #62c3de;
+    --btn-active-bg: #e3efe9; --btn-active-text: #0e1b17;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; background: var(--bg); color: var(--text);
+    font-family: 'Overpass', system-ui, -apple-system, sans-serif;
+    font-size: 16.5px; line-height: 1.62; overflow-x: hidden;
+  }
+  a { color: var(--blue); text-decoration: underline; text-underline-offset: 3px; }
+  h1, h2, h3, h4 { margin: 0 0 12px 0; font-weight: 800; line-height: 1.08; letter-spacing: -0.02em; }
+  h1 { font-size: clamp(30px, 4.4vw, 48px); }
+  h2 { font-size: clamp(24px, 3vw, 32px); }
+  h3 { font-size: clamp(19px, 2.2vw, 22px); }
+  p { margin: 0 0 14px 0; max-width: 66ch; }
+  button {
+    font-family: inherit; font-size: 15px; font-weight: 700; min-height: 44px; padding: 10px 16px;
+    border-radius: 8px; border: 1.5px solid var(--text); background: var(--panel); color: var(--text);
+    cursor: pointer; transition: background 0.15s, color 0.15s;
+  }
+  button:hover { background: var(--band-light); }
+  button.active { background: var(--btn-active-bg); color: var(--btn-active-text); }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 20px; }
+
+  .hero-band { background: var(--band); border-bottom: 1.5px solid var(--line); padding: 28px 0 32px; }
+  .hero-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+  .series-meta { font-size: 14px; font-weight: 700; color: var(--muted); }
+  .hero-grid { display: grid; grid-template-columns: 1.5fr 1fr; gap: 24px; align-items: start; }
+  .hero-stats { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+  .stat-pill { background: var(--panel); border: 1.5px solid var(--line); border-radius: 8px; padding: 7px 12px; font-size: 14px; font-weight: 700; }
+  .legend-card { background: var(--panel); border: 1.5px solid var(--line); border-radius: 10px; padding: 16px 18px; }
+  .legend-card h3 { font-size: 16px; margin-bottom: 10px; }
+  .legend-row { display: flex; align-items: center; gap: 10px; font-size: 14px; margin-bottom: 7px; }
+  .swatch { width: 14px; height: 14px; border-radius: 3px; flex-shrink: 0; }
+  .hero-interactive { margin-top: 24px; background: var(--panel); border: 1.5px solid var(--line); border-radius: 12px; padding: 18px; }
+  .hero-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .svg-box { width: 100%; overflow: hidden; }
+  .svg-caption { font-size: 13.5px; color: var(--muted); margin-top: 8px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+  .main-grid { display: grid; grid-template-columns: 260px 1fr; gap: 32px; padding: 32px 0 56px; align-items: start; }
+  .sidebar { position: sticky; top: 16px; background: var(--panel); border: 1.5px solid var(--line); border-radius: 12px; padding: 16px; }
+  .progress-head { font-size: 14px; font-weight: 700; margin-bottom: 8px; }
+  .progress-track { height: 8px; background: var(--band-light); border-radius: 99px; overflow: hidden; margin-bottom: 16px; border: 1px solid var(--line); }
+  .progress-fill { height: 100%; background: var(--blue); width: 0%; transition: width 0.25s; }
+  .nav-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .nav-item a { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 8px; text-decoration: none; color: var(--text); font-weight: 600; font-size: 14.5px; }
+  .nav-item a:hover { background: var(--band-light); }
+  .nav-dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--muted); flex-shrink: 0; }
+  .nav-item.done .nav-dot { background: var(--blue); border-color: var(--blue); }
+
+  .module { background: var(--panel); border: 1.5px solid var(--line); border-radius: 14px; padding: 26px; margin-bottom: 28px; }
+  .mod-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; flex-wrap: wrap; border-bottom: 1.5px solid var(--line); padding-bottom: 16px; margin-bottom: 20px; }
+  .mod-tag { display: inline-block; font-size: 13.5px; font-weight: 800; color: var(--blue); margin-bottom: 6px; }
+  .mod-split { display: grid; grid-template-columns: 1.05fr 1fr; gap: 24px; align-items: start; margin-bottom: 20px; }
+  .tool-card { background: var(--band-light); border: 1.5px solid var(--line); border-radius: 10px; padding: 16px; }
+  .big-result { font-size: 32px; font-weight: 800; line-height: 1.1; margin: 8px 0 4px; }
+  .formula-note { font-size: 13.5px; color: var(--muted); margin-bottom: 12px; }
+  .range-row { margin: 10px 0; }
+  .range-row label { display: flex; justify-content: space-between; font-weight: 700; font-size: 14.5px; margin-bottom: 4px; }
+  .range-row input[type="range"] { width: 100%; accent-color: var(--blue); }
+
+  .concept-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 16px 0; }
+  .concept-card { background: var(--bg); border: 1.5px solid var(--line); border-radius: 10px; padding: 14px; }
+  .concept-card h4 { font-size: 16px; margin-bottom: 6px; color: var(--blue); }
+  .concept-card p { font-size: 14.5px; margin: 0; }
+  .example-box { background: var(--band-light); border-left: 4px solid var(--blue); border-radius: 8px; padding: 14px 16px; margin: 16px 0; }
+  .example-box strong { display: block; margin-bottom: 4px; color: var(--blue); }
+  .important-box { background: var(--bg); border-left: 4px solid var(--accent); border-radius: 8px; padding: 14px 16px; margin: 16px 0; }
+  .important-box strong { display: block; margin-bottom: 4px; color: var(--accent); }
+
+  table.data-table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 15px; }
+  .data-table th, .data-table td { text-align: left; padding: 11px 12px; border-bottom: 1.5px solid var(--line); }
+  .data-table th { background: var(--band-light); font-weight: 800; }
+
+  .quiz-box { border-top: 1.5px solid var(--line); padding-top: 18px; margin-top: 20px; }
+  .quiz-q { margin-bottom: 16px; }
+  .quiz-q p { font-weight: 700; margin-bottom: 8px; }
+  .quiz-opts { display: flex; flex-wrap: wrap; gap: 8px; }
+  .quiz-btn { min-height: 44px; text-align: left; font-weight: 600; }
+  .quiz-btn.correct { background: var(--blue); color: #ffffff; border-color: var(--blue); }
+  .quiz-btn.wrong { background: var(--warm); color: #ffffff; border-color: var(--warm); }
+  .quiz-fb { font-size: 14.5px; margin-top: 6px; font-weight: 600; min-height: 20px; }
+  .quiz-fb.ok { color: var(--blue); }
+  .quiz-fb.err { color: var(--warm); }
+  .source-links { margin-top: 18px; padding-top: 12px; border-top: 1px dashed var(--line); font-size: 14px; color: var(--muted); }
+
+  .glossary-section { background: var(--panel); border: 1.5px solid var(--line); border-radius: 14px; padding: 26px; margin-bottom: 36px; }
+  .search-input { width: 100%; max-width: 420px; min-height: 44px; padding: 10px 14px; border-radius: 8px; border: 1.5px solid var(--text); background: var(--bg); color: var(--text); font-family: inherit; font-size: 15.5px; margin-bottom: 16px; }
+  .glossary-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+  .glossary-item { background: var(--bg); border: 1.5px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .glossary-item strong { display: block; font-size: 15.5px; }
+  .glossary-item span { display: block; font-size: 13.5px; color: var(--blue); font-weight: 700; margin-bottom: 4px; }
+  .glossary-item p { font-size: 14px; margin: 0; color: var(--muted); }
+
+  footer { background: var(--band); border-top: 1.5px solid var(--line); padding: 28px 0; }
+  .footer-grid { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .footer-nav { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn-link { display: inline-flex; align-items: center; min-height: 44px; padding: 10px 16px; border-radius: 8px; border: 1.5px solid var(--text); background: var(--panel); color: var(--text); text-decoration: none; font-weight: 700; }
+  .btn-link:hover { background: var(--band-light); }
+  .disclaimer { margin-top: 16px; font-size: 13.5px; color: var(--muted); max-width: 78ch; }
+
+  @media (max-width: 900px) {
+    .hero-grid, .main-grid, .mod-split { grid-template-columns: 1fr; }
+    .sidebar { position: static; }
+    .nav-list { flex-direction: row; overflow-x: auto; padding-bottom: 6px; }
+    .nav-item { flex-shrink: 0; }
+  }
+  @media (max-width: 560px) {
+    .wrap { padding: 0 14px; }
+    .module { padding: 18px 14px; }
+    table.data-table thead { display: none; }
+    table.data-table, table.data-table tbody, table.data-table tr, table.data-table td { display: block; width: 100%; }
+    table.data-table tr { border: 1.5px solid var(--line); border-radius: 8px; margin-bottom: 10px; padding: 8px 10px; background: var(--bg); }
+    table.data-table td { border: none; padding: 4px 0; }
+    table.data-table td::before { content: attr(data-label) ": "; font-weight: 800; color: var(--muted); }
+  }
+</style>
+</head>
+<body>
+
+<header class="hero-band">
+  <div class="wrap">
+    <div class="hero-top">
+      <div class="series-meta">Christopher Creamer (Thrax) — Orderflow &amp; Footprint Serisi • Bölüm 2 / 6</div>
+      <button type="button" id="themeToggle">Koyu Tema</button>
+    </div>
+
+    <div class="hero-grid">
+      <div>
+        <h1>Orderflow Verilerini Okumak: Delta, Volume Profile ve FVG</h1>
+        <p>Footprint açtığında karşına ilk olarak Delta sayıları, hacim profilleri ve fiyat boşlukları çıkar. Bu bölümde agresiflik ile kontrol arasındaki farkı, hacim profilini 3 katmanda nasıl okuduğumuzu ve gerçek bir FVG'yi sahtesinden nasıl ayıracağını öğreneceksin.</p>
+        <div class="hero-stats">
+          <div class="stat-pill">3 Video</div>
+          <div class="stat-pill">3 Modül</div>
+          <div class="stat-pill">3 İnteraktif Araç</div>
+          <div class="stat-pill">Önkoşul: Bölüm 1</div>
+        </div>
+      </div>
+
+      <div class="legend-card">
+        <h3>Seri Renk Anlamları</h3>
+        <div class="legend-row"><span class="swatch" style="background: var(--band);"></span><span>Yeşil bant: Değer Alanı (Value Area) / Bölge</span></div>
+        <div class="legend-row"><span class="swatch" style="background: var(--blue);"></span><span>Mavi: Pozitif Delta / Kaliteli yapı / Hedef</span></div>
+        <div class="legend-row"><span class="swatch" style="background: var(--warm);"></span><span>Turuncu: Negatif Delta / Risk / Kalitesiz yapı</span></div>
+        <div class="legend-row"><span class="swatch" style="background: var(--accent);"></span><span>Pembe: POC / LVN / En kritik odak</span></div>
+      </div>
+    </div>
+
+    <div class="hero-interactive">
+      <div class="hero-controls">
+        <button type="button" class="hero-sc-btn active" data-sc="accept">1. Kabul (Acceptance)</button>
+        <button type="button" class="hero-sc-btn" data-sc="absorb">2. Emilim (Absorption)</button>
+        <button type="button" class="hero-sc-btn" data-sc="pause">3. Devam Öncesi Duraklama</button>
+      </div>
+      <div class="svg-box" id="heroSvgBox"></div>
+      <div class="svg-caption">
+        <span id="heroExplain">Agresif alıcılar yüksek pozitif delta üretir ve fiyat da yukarı ilerler: hareket kabul görür ve devam eder.</span>
+        <span>temsili, gerçek veri değil</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap main-grid">
+  <aside class="sidebar">
+    <div class="progress-head" id="progressText">0 / 3 modül tamamlandı</div>
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    <ul class="nav-list">
+      <li class="nav-item" data-mod="m1"><a href="#m1"><span class="nav-dot"></span>Modül 1: Delta Gerçeği</a></li>
+      <li class="nav-item" data-mod="m2"><a href="#m2"><span class="nav-dot"></span>Modül 2: Volume Profile</a></li>
+      <li class="nav-item" data-mod="m3"><a href="#m3"><span class="nav-dot"></span>Modül 3: Gerçek FVG</a></li>
+    </ul>
+  </aside>
+
+  <div>
+    <!-- MODÜL 1 -->
+    <section class="module" id="m1">
+      <div class="mod-header">
+        <div>
+          <span class="mod-tag">Modül 1</span>
+          <h2>Delta Gerçeği: Agresiflik Kontrol Demek Değildir</h2>
+        </div>
+        <button type="button" class="mod-done-btn" data-done="m1">Tamamladım</button>
+      </div>
+
+      <div class="mod-split">
+        <div>
+          <p><strong>Delta</strong> çok basit bir çıkarmadır: bir mum içinde <strong>Ask</strong> tarafından (piyasa emriyle) alanların hacminden, <strong>Bid</strong> tarafına (piyasa emriyle) satanların hacmini çıkarırsın. Sonuç pozitifse alıcılar, negatifse satıcılar daha sabırsız davranmıştır.</p>
+          <p>Ancak çoğu yatırımcının düştüğü büyük bir tuzak vardır: <strong>agresiflik (çaba) ile kontrolü (sonucu)</strong> karıştırmak. Delta sadece kimin alış-satış makasını geçtiğini ölçer; kimin büyük limit emirlerle pasif şekilde piyasayı tuttuğunu ölçmez.</p>
+          <p>Ayrıca <strong>Delta Dönüşü (Delta Flip)</strong> yani deltanın bir anda eksiden artıya (veya tersine) geçmesi, yalnızca önemli bir yapısal dönüm noktasında ve başarısız baskının ardından fiyat tepkisi değiştiğinde değerlidir. Yatay, testere gibi (chop) piyasada delta dönüşleri sadece gürültüdür.</p>
+        </div>
+
+        <div class="tool-card">
+          <h3>İnteraktif Araç: Canlı Delta Hesaplayıcı</h3>
+          <div class="big-result" id="deltaOut">+350 Delta</div>
+          <div class="formula-note">Formül: Ask (Piyasa Alımı) - Bid (Piyasa Satışı) = Delta</div>
+          <div class="range-row">
+            <label for="askSl"><span>Ask Hacmi (Agresif Alım)</span><span id="askLbl">850</span></label>
+            <input type="range" id="askSl" min="50" max="1500" step="10" value="850">
+          </div>
+          <div class="range-row">
+            <label for="bidSl"><span>Bid Hacmi (Agresif Satış)</span><span id="bidLbl">500</span></label>
+            <input type="range" id="bidSl" min="50" max="1500" step="10" value="500">
+          </div>
+          <p id="deltaComment" style="font-size:14.5px; margin:8px 0 0; font-weight:600;">Alıcılar daha agresif. Ama kontrolün kimde olduğunu görmek için fiyatın gerçekten yükselip yükselmediğine bakmalısın.</p>
+        </div>
+      </div>
+
+      <div class="important-box">
+        <strong>Önemli</strong>
+        Emilim (absorption) gördüğün her yerde fiyat kesin dönecek diye bir kural yoktur. Agresif baskıya 3 farklı tepki verilebilir: <strong>Kabul</strong> (trend devam eder), <strong>Emilim</strong> (fiyat durur veya döner) ya da <strong>Devam Öncesi Duraklama</strong> (kısa bir nefeslenmeden sonra aynı yöne devam).
+      </div>
+
+      <div class="quiz-box" data-quiz="q1">
+        <h3>Mini Kontrol</h3>
+        <div class="quiz-q">
+          <p>1. Delta verisi bize doğrudan neyi ölçer?</p>
+          <div class="quiz-opts">
+            <button type="button" class="quiz-btn" data-ok="1" data-msg="Doğru! Delta, Ask'tan alanlar ile Bid'e satanların yani piyasa emri agresifliğinin farkıdır.">Piyasa emirleriyle Ask ve Bid arasındaki agresiflik farkını</button>
+            <button type="button" class="quiz-btn" data-ok="0" data-msg="Yanlış. Pasif limit emirlerin büyüklüğünü doğrudan ölçmez.">Büyük bankaların limit emirlerinin kime ait olduğunu</button>
+            <button type="button" class="quiz-btn" data-ok="0" data-msg="Yanlış. Pozitif delta fiyatın kesin yükseleceği anlamına gelmez.">Fiyatın bir sonraki mumda kesin yükseleceğini</button>
+          </div>
+          <div class="quiz-fb"></div>
+        </div>
+        <div class="quiz-q">
+          <p>2. Delta dönüşü (Delta Flip) hangi ortamda anlamlı bir sinyal sayılmaz?</p>
+          <div class="quiz-opts">
+            <button type="button" class="quiz-btn" data-ok="0" data-msg="Yanlış. Yapısal dönüm noktalarında başarısız baskı sonrası delta flip en değerli yeridir.">Önemli bir FVG veya seans tepesinde</button>
+            <button type="button" class="quiz-btn" data-ok="1" data-msg="Doğru! Yatay ve dengeli testere piyasasında delta dönüşleri gürültüdür.">Yatay, sıkışık (chop) denge piyasasında</button>
+          </div>
+          <div class="quiz-fb"></div>
+        </div>
+      </div>
+
+      <div class="source-links">
+        Kaynak video: <a href="https://www.youtube.com/watch?v=MycwtbqQQqc" target="_blank" rel="noopener">Most Traders Misunderstand Delta in Orderflow Trading</a>
+      </div>
+    </section>
+
+    <!-- MODÜL 2 -->
+    <section class="module" id="m2">
+      <div class="mod-header">
+        <div>
+          <span class="mod-tag">Modül 2</span>
+          <h2>Üç Katmanlı Volume Profile (Hacim Profili)</h2>
+        </div>
+        <button type="button" class="mod-done-btn" data-done="m2">Tamamladım</button>
+      </div>
+
+      <div class="mod-split">
+        <div>
+          <p>Normalde hacim çubukları grafiğin altında zamana göre dizilir. <strong>Volume Profile (Hacim Profili)</strong> ise hacmi yatay olarak <strong>fiyata göre</strong> dizer. Böylece fiyatın nerede çok vakit geçirip anlaştığını, nerelerden ise hızla kaçtığını görürsün.</p>
+          <p>Dört temel parçası vardır: <strong>POC</strong> (en çok işlem gören tek seviye), <strong>Value Area / Değer Alanı</strong> (hacmin yaklaşık <strong>%70</strong>'inin oluştuğu <strong>VAH</strong> üst ve <strong>VAL</strong> alt sınırı), <strong>HVN</strong> (yüksek hacimli yavaşlama düğümü) ve <strong>LVN</strong> (düşük hacimli hızlı geçiş bölgesi).</p>
+          <p>Creamer Volume Profile'ı tek bir yerde değil, <strong>3 farklı katmanda</strong> kullanır: bağlam için <strong>RTH Seans Profili</strong> (1 saatlik grafik), yapısal konum için <strong>Sabit Aralıklı (Fixed Range) Profil</strong> ve giriş tetiklemek için <strong>Footprint Mum İçi Profil</strong>.</p>
+        </div>
+
+        <div class="tool-card">
+          <h3>Karşılaştırma: Profil Yapısı ve 3 Katman</h3>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+            <button type="button" class="vp-btn active" data-vp="candle">1. Mum VP</button>
+            <button type="button" class="vp-btn" data-vp="rth">2. RTH Seans (1H)</button>
+            <button type="button" class="vp-btn" data-vp="fixed">3. Fixed Range</button>
+          </div>
+          <div class="svg-box" id="mod2SvgBox"></div>
+          <div class="svg-caption">
+            <span id="mod2Explain">Footprint Mum VP: Giriş uygulaması için mum içindeki LVN boşluğuna veya POC noktasına geri çekilmeyi izler.</span>
+            <span>temsili, gerçek veri değil</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="concept-grid">
+        <div class="concept-card">
+          <h4>VAH / VAL (~%70 Hacim)</h4>
+          <p>Piyasanın "adil" bulduğu ana değer alanı. Denge günlerinde fiyat bu iki sınır arasında gidip gelir.</p>
+        </div>
+        <div class="concept-card">
+          <h4>HVN (Yüksek Hacim Düğümü)</h4>
+          <p>İki tarafın anlaştığı bölge. Fiyat buraya gelince genelde yavaşlar ve oyalanır.</p>
+        </div>
+        <div class="concept-card">
+          <h4>LVN (Düşük Hacim Düğümü)</h4>
+          <p>Katılımın ince olduğu reddedilme bölgesi. Fiyat bu aralıktan genelde hızlı geçer.</p>
+        </div>
+      </div>
+
+      <div class="important-box">
+        <strong>Önemli</strong>
+        En sık yapılan iki hata: her LVN seviyesinden fiyatın otomatik olarak sekeceğini sanmak ve güçlü bir trend gününde POC'nin mutlaka fiyatı kendine çekeceğini (garanti mıknatıs olduğunu) düşünmektir.
+      </div>
+
+      <div class="quiz-box" data-quiz="q2">
+        <h3>Mini Kontrol</h3>
+        <div class="quiz-q">
+          <p>1. Value Area (Değer Alanı - VAH ile VAL arası) yaklaşık olarak toplam hacmin yüzde kaçını kapsar?</p>
+          <div class="quiz-opts">
+            <button type="button" class="quiz-btn" data-ok="0" data-msg="Yanlış. %50 Fibonacci orta noktasıdır; Value Area yaklaşık %70 hacmi kapsar.">%50</button>
+            <button type="button" class="quiz-btn" data-ok="1" data-msg="Doğru! Value Area toplam hacmin yaklaşık %70'inin gerçekleştiği aralıktır.">%70</button>
+            <button type="button" class="quiz-btn" data-ok="0" data-msg="Yanlış. %90 tüm aralığa yakındır.">%90</button>
+          </div>
+          <div class="quiz-fb"></div>
+        </div>
+      </div>
+
+      <div class="source-links">
+        Kaynak video: <a href="https://www.youtube.com/watch?v=0xc6IzoJ_Nc" target="_blank" rel="noopener">How I Actually Use Volume Profile (Orderflow + Execution Explained)</a>
+      </div>
+    </section>
+
+    <!-- MODÜL 3 -->
+    <section class="module" id="m3">
+      <div class="mod-header">
+        <div>
+          <span class="mod-tag">Modül 3</span>
+          <h2>Yanlış Fair Value Gap (FVG) İşlemlerini Bırak</h2>
+        </div>
+        <button type="button" class="mod-done-btn" data-done="m3">Tamamladım</button>
+      </div>
+
+      <div class="mod-split">
+        <div>
+          <p>Pek çok kişi grafikte 3 mumluk basit bir boşluk (1. mum fitili ile 3. mum fitili arasındaki aralık) görünce orayı hemen <strong>Fair Value Gap (FVG / Adil Değer Boşluğu)</strong> diye işaretler. Ama hepsi aynı kalitede değildir.</p>
+          <p>Gerçek bir FVG, fiyatın piyasadaki alıcı-satıcı katılımından daha hızlı fırladığı <strong>verimsiz bir açık artırmadır (inefficient auction)</strong>. Bunu anlamak için o ortadaki itki mumunun Footprint içine bakmalısın.</p>
+          <p>Eğer mumun içinde ince bir hacim boşluğu (<strong>LVN</strong>) ve çoğu zaman <strong>yığılmış dengesizlikler (Stacked Imbalances)</strong> varsa, o FVG kalitelidir. Tam tersi, mumun içi baştan sona kalın ve iki taraflı hacimle doluysa (<strong>kabul edilmiş itki / displacement with acceptance</strong>), orada yeniden dengelenecek bir boşluk kalmamıştır.</p>
+        </div>
+
+        <div class="tool-card">
+          <h3>Karşılaştırma: Kaliteli FVG vs. Kalitesiz FVG</h3>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+            <button type="button" class="fvg-btn active" data-fvg="good">Kaliteli FVG (LVN + Stack)</button>
+            <button type="button" class="fvg-btn" data-fvg="bad">Kalitesiz FVG (Kalın Hacim)</button>
+          </div>
+          <div class="svg-box" id="mod3SvgBox"></div>
+          <div class="svg-caption">
+            <span id="mod3Explain">İtki mumunun ortasında hacim çok incedir (LVN) ve tek taraflı dengesizlik yığılması vardır; fiyat geri dönüp burayı test edebilir.</span>
+            <span>temsili, gerçek veri değil</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="example-box">
+        <strong>Videodaki Kural: %50 (CE) Seviyesi</strong>
+        FVG'nin tam ortasına yani <strong>%50 (Consequent Encroachment)</strong> çizgisine körü körüne emir bırakma. Bu %50 seviyesi yalnızca mumun içindeki <strong>LVN</strong> bölgesiyle ve canlı orderflow onayıyla çakıştığında anlam kazanır.
+      </div>
+
+      <div class="quiz-box" data-quiz="q3">
+        <h3>Mini Kontrol</h3>
+        <div class="quiz-q">
+          <p>1. Footprint içinde kalın ve iki taraflı hacimle dolmuş bir FVG mumu ne anlama gelir?</p>
+          <div class="quiz-opts">
+            <button type="button" class="quiz-btn" data-ok="0" data-msg="Yanlış. Kalın hacim orada yeterli işlem yapıldığını gösterir, verimsiz boşluk yoktur.">Çok yüksek kaliteli bir geri dönüş bölgesidir</button>
+            <button type="button" class="quiz-btn" data-ok="1" data-msg="Doğru! Kalın iki taraflı hacim kabul edilmiş itki demektir, yeniden dengelenecek gerçek bir boşluk yoktur.">Kabul edilmiş itkidir; kalitesiz FVG'dir</button>
+          </div>
+          <div class="quiz-fb"></div>
+        </div>
+      </div>
+
+      <div class="source-links">
+        Kaynak video: <a href="https://www.youtube.com/watch?v=34MhSJsRF_M" target="_blank" rel="noopener">You Are Trading the Wrong Fair Value Gaps</a>
+      </div>
+    </section>
+
+    <section class="glossary-section" id="sozluk">
+      <h2>Bölüm 2 Sözlüğü</h2>
+      <input type="search" class="search-input" id="glossarySearch" placeholder="Terim ara (ör. Delta, LVN, FVG)...">
+      <div class="glossary-grid" id="glossaryGrid"></div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="footer-nav">
+        <a class="btn-link" href="bolum-1.html">Önceki: Bölüm 1</a>
+        <a class="btn-link" href="index.html">Seri Ana Sayfası</a>
+        <a class="btn-link" href="bolum-3.html">Sonraki: Bölüm 3 (AR Çerçevesi ve Seanslar)</a>
+      </div>
+      <div style="font-size:14px; font-weight:700; color:var(--muted);">Kaynak: Christopher Creamer | Orderflow Trader</div>
+    </div>
+    <p class="disclaimer">Sorumluluk Notu: Bu içerik yalnızca eğitim amaçlıdır. Yatırım tavsiyesi niteliği taşımaz.</p>
+  </div>
+</footer>
+
+<script>
+{
+  const PREFIX = 'b2_';
+  const MODS = ['m1', 'm2', 'm3'];
+  const GLOSSARY = [
+    { en: 'Delta', tr: 'Net Agresiflik Farkı', desc: 'Ask hacminden Bid hacminin çıkarılmasıyla elde edilen net piyasa emri farkı.' },
+    { en: 'Delta Flip', tr: 'Delta Dönüşü', desc: 'Mum içi veya mumlar arası deltanın yön değiştirip karşı tarafa geçmesi.' },
+    { en: 'Value Area (VAH / VAL)', tr: 'Değer Alanı', desc: 'Toplam işlem hacminin yaklaşık %70ini barındıran üst (VAH) ve alt (VAL) sınır.' },
+    { en: 'HVN (High Volume Node)', tr: 'Yüksek Hacim Düğümü', desc: 'Alıcı ve satıcıların yoğunlaştığı, fiyatın genelde yavaşladığı bölge.' },
+    { en: 'LVN (Low Volume Node)', tr: 'Düşük Hacim Düğümü', desc: 'İşlemin az olduğu, fiyatın hızlı geçtiği ince katılım bölgesi.' },
+    { en: 'FVG (Fair Value Gap)', tr: 'Adil Değer Boşluğu', desc: 'Fiyatın katılımdan hızlı hareket etmesiyle oluşan verimsiz açık artırma aralığı.' },
+    { en: 'Stacked Imbalance', tr: 'Yığılmış Dengesizlik', desc: 'Üst üste en az 3 fiyat kademesinde tek taraflı yoğun dengesizlik oluşması.' }
+  ];
+
+  function safeGet(k, def) { try { const v = localStorage.getItem(PREFIX + k); return v === null ? def : v; } catch (e) { return def; } }
+  function safeSet(k, v) { try { localStorage.setItem(PREFIX + k, v); } catch (e) {} }
+
+  const root = document.documentElement;
+  const themeBtn = document.getElementById('themeToggle');
+  function applyTheme(t) {
+    if (t === 'dark') root.setAttribute('data-theme', 'dark'); else root.removeAttribute('data-theme');
+    themeBtn.textContent = t === 'dark' ? 'Açık Tema' : 'Koyu Tema';
+  }
+  let curTheme = safeGet('theme', '');
+  if (!curTheme) { try { curTheme = localStorage.getItem('of_theme') || 'light'; } catch (e) { curTheme = 'light'; } }
+  applyTheme(curTheme);
+  themeBtn.addEventListener('click', () => {
+    curTheme = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    safeSet('theme', curTheme);
+    try { localStorage.setItem('of_theme', curTheme); } catch (e) {}
+    applyTheme(curTheme);
+    drawAll();
+  });
+
+  function updateProgress() {
+    let c = 0;
+    MODS.forEach(m => {
+      const ok = safeGet('done_' + m, '0') === '1';
+      if (ok) c++;
+      const btn = document.querySelector(`.mod-done-btn[data-done="${m}"]`);
+      const nav = document.querySelector(`.nav-item[data-mod="${m}"]`);
+      if (btn) { btn.classList.toggle('active', ok); btn.textContent = ok ? 'Tamamlandı' : 'Tamamladım'; }
+      if (nav) nav.classList.toggle('done', ok);
+    });
+    document.getElementById('progressText').textContent = `${c} / ${MODS.length} modül tamamlandı`;
+    document.getElementById('progressFill').style.width = `${(c / MODS.length) * 100}%`;
+  }
+  document.querySelectorAll('.mod-done-btn').forEach(b => b.addEventListener('click', () => {
+    const m = b.getAttribute('data-done');
+    safeSet('done_' + m, safeGet('done_' + m, '0') === '1' ? '0' : '1');
+    updateProgress();
+  }));
+  updateProgress();
+
+  document.querySelectorAll('.quiz-box').forEach(box => box.querySelectorAll('.quiz-q').forEach(q => {
+    const btns = q.querySelectorAll('.quiz-btn'), fb = q.querySelector('.quiz-fb');
+    btns.forEach(b => b.addEventListener('click', () => {
+      btns.forEach(x => x.classList.remove('correct', 'wrong'));
+      const ok = b.getAttribute('data-ok') === '1';
+      b.classList.add(ok ? 'correct' : 'wrong');
+      fb.textContent = b.getAttribute('data-msg');
+      fb.className = 'quiz-fb ' + (ok ? 'ok' : 'err');
+    }));
+  }));
+
+  const gGrid = document.getElementById('glossaryGrid');
+  function renderGlossary(q) {
+    const f = q.trim().toLowerCase(); gGrid.innerHTML = '';
+    GLOSSARY.filter(i => !f || i.en.toLowerCase().includes(f) || i.tr.toLowerCase().includes(f) || i.desc.toLowerCase().includes(f))
+      .forEach(i => {
+        const d = document.createElement('div'); d.className = 'glossary-item';
+        d.innerHTML = `<strong>${i.en}</strong><span>${i.tr}</span><p>${i.desc}</p>`;
+        gGrid.appendChild(d);
+      });
+  }
+  document.getElementById('glossarySearch').addEventListener('input', e => renderGlossary(e.target.value));
+  renderGlossary('');
+
+  function cssVar(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+  function makeSvg(w, h) {
+    const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    s.setAttribute('viewBox', `0 0 ${w} ${h}`); s.setAttribute('width', '100%'); s.setAttribute('height', h); s.style.display = 'block';
+    return s;
+  }
+  function el(t, a, txt) {
+    const n = document.createElementNS('http://www.w3.org/2000/svg', t);
+    for (const k in a) n.setAttribute(k, a[k]);
+    if (txt !== undefined) n.textContent = txt;
+    return n;
+  }
+  function label(x, y, txt, col, anchor = 'start', sz = 13) {
+    return el('text', {
+      x, y, fill: col, 'font-size': sz, 'font-weight': '700',
+      'font-family': 'Overpass, sans-serif', 'text-anchor': anchor,
+      stroke: cssVar('--panel'), 'stroke-width': '4', 'paint-order': 'stroke'
+    }, txt);
+  }
+
+  // Hero 3 Delta responses
+  let heroSc = 'accept';
+  const heroMsgs = {
+    accept: 'Agresif alıcılar yüksek pozitif delta üretir ve fiyat da yukarı ilerler: hareket kabul görür ve devam eder.',
+    absorb: 'Pozitif delta yüksek ama fiyat dirençte takılır; limit satıcılar alıcıları emiyor.',
+    pause: 'Fiyat kısa bir duraklama yaşar, ardından aynı yönde devam eder; her emilim dönüş değildir.'
+  };
+  document.querySelectorAll('.hero-sc-btn').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.hero-sc-btn').forEach(x => x.classList.remove('active'));
+    b.classList.add('active'); heroSc = b.getAttribute('data-sc');
+    document.getElementById('heroExplain').textContent = heroMsgs[heroSc];
+    drawHero();
+  }));
+
+  function drawHero() {
+    const box = document.getElementById('heroSvgBox');
+    const w = Math.max(300, Math.round(box.clientWidth || 700)), h = 190;
+    const svg = makeSvg(w, h);
+    const blue = cssVar('--blue'), warm = cssVar('--warm'), accent = cssVar('--accent'), line = cssVar('--line'), txt = cssVar('--text');
+    svg.appendChild(el('line', { x1: 20, y1: 155, x2: w - 20, y2: 155, stroke: line, 'stroke-width': 2 }));
+    const step = Math.round((w - 140) / 5);
+    if (heroSc === 'accept') {
+      [130, 105, 80, 55, 32].forEach((y, i) => svg.appendChild(el('rect', { x: 45 + i * step, y, width: 28, height: 155 - y, rx: 4, fill: blue })));
+      svg.appendChild(label(w - 24, 48, 'Delta +1,200 | Fiyat yükseliyor', blue, 'end', 14));
+    } else if (heroSc === 'absorb') {
+      [130, 100, 75, 76, 108].forEach((y, i) => svg.appendChild(el('rect', { x: 45 + i * step, y, width: 28, height: 155 - y, rx: 4, fill: i < 3 ? blue : warm })));
+      svg.appendChild(el('circle', { cx: 45 + 2 * step + 14, cy: 62, r: 9, fill: accent }));
+      svg.appendChild(label(w - 24, 48, 'Delta +900 ama tepe geçilemedi', accent, 'end', 14));
+    } else {
+      [130, 95, 92, 94, 45].forEach((y, i) => svg.appendChild(el('rect', { x: 45 + i * step, y, width: 28, height: 155 - y, rx: 4, fill: blue, opacity: (i === 2 || i === 3) ? '0.5' : '1' })));
+      svg.appendChild(label(w - 24, 48, 'Duraklama sonrası devam', txt, 'end', 14));
+    }
+    box.innerHTML = ''; box.appendChild(svg);
+  }
+
+  // Mod 1 Delta Calc
+  const askSl = document.getElementById('askSl'), bidSl = document.getElementById('bidSl');
+  function updDelta() {
+    const a = Number(askSl.value), b = Number(bidSl.value), d = a - b;
+    document.getElementById('askLbl').textContent = a;
+    document.getElementById('bidLbl').textContent = b;
+    const out = document.getElementById('deltaOut');
+    out.textContent = (d > 0 ? '+' : '') + d + ' Delta';
+    out.style.color = d > 0 ? cssVar('--blue') : (d < 0 ? cssVar('--warm') : cssVar('--text'));
+    document.getElementById('deltaComment').textContent = d > 150
+      ? 'Alıcılar belirgin şekilde daha agresif. Fiyat da yukarı gidiyorsa kontrol alıcılarda.'
+      : d < -150
+        ? 'Satıcılar Bid kademesine yoğun vuruyor. Fiyat düşüyorsa satıcı kontrolü var.'
+        : 'İki tarafın agresifliği birbirine yakın; belirgin bir üstünlük yok.';
+  }
+  askSl.addEventListener('input', updDelta);
+  bidSl.addEventListener('input', updDelta);
+  updDelta();
+
+  // Mod 2 VP layers
+  let vpMode = 'candle';
+  const vpMsgs = {
+    candle: 'Footprint Mum VP: Giriş uygulaması için mum içindeki LVN boşluğuna veya POC noktasına geri çekilmeyi izler.',
+    rth: 'RTH Seans Profili (1H): Gün içi dengeli rotasyon mu yoksa tek yönlü dengesizlik mi olduğunu gösterir.',
+    fixed: 'Fixed Range VP: Büyük bir yükseliş/düşüş bacağı üzerine çekilir, yapısal destek/direnç konumu verir.'
+  };
+  document.querySelectorAll('.vp-btn').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.vp-btn').forEach(x => x.classList.remove('active'));
+    b.classList.add('active'); vpMode = b.getAttribute('data-vp');
+    document.getElementById('mod2Explain').textContent = vpMsgs[vpMode];
+    drawMod2();
+  }));
+
+  function drawMod2() {
+    const box = document.getElementById('mod2SvgBox');
+    const w = Math.max(280, Math.round(box.clientWidth || 360)), h = 195;
+    const svg = makeSvg(w, h);
+    const blue = cssVar('--blue'), band = cssVar('--band'), accent = cssVar('--accent'), txt = cssVar('--text'), muted = cssVar('--muted');
+
+    // Value Area band
+    svg.appendChild(el('rect', { x: 12, y: 42, width: w - 24, height: 105, rx: 6, fill: band, opacity: '0.55' }));
+    svg.appendChild(label(w - 18, 56, 'VAH (%70 Üst)', muted, 'end', 11.5));
+    svg.appendChild(label(w - 18, 142, 'VAL (%70 Alt)', muted, 'end', 11.5));
+
+    const bars = vpMode === 'candle'
+      ? [25, 110, 35, 165, 130, 45, 20]
+      : vpMode === 'rth'
+        ? [40, 85, 145, 185, 150, 90, 35]
+        : [30, 120, 155, 60, 175, 110, 40];
+
+    const maxW = w - 130;
+    bars.forEach((v, i) => {
+      const y = 22 + i * 23;
+      const bw = Math.round((v / 190) * maxW);
+      const isPoc = v === Math.max(...bars);
+      const isLvn = v <= 40 && i > 0 && i < 6;
+      svg.appendChild(el('rect', { x: 18, y, width: bw, height: 16, rx: 3, fill: isPoc ? accent : (isLvn ? muted : blue) }));
+      if (isPoc) svg.appendChild(label(24 + bw, y + 12, 'POC', accent, 'start', 12));
+      else if (isLvn) svg.appendChild(label(24 + bw, y + 12, 'LVN (İnce)', txt, 'start', 11.5));
+    });
+    box.innerHTML = ''; box.appendChild(svg);
+  }
+
+  // Mod 3 FVG comparison
+  let fvgMode = 'good';
+  document.querySelectorAll('.fvg-btn').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.fvg-btn').forEach(x => x.classList.remove('active'));
+    b.classList.add('active'); fvgMode = b.getAttribute('data-fvg');
+    document.getElementById('mod3Explain').textContent = fvgMode === 'good'
+      ? 'İtki mumunun ortasında hacim çok incedir (LVN) ve tek taraflı dengesizlik yığılması vardır; fiyat geri dönüp burayı test edebilir.'
+      : 'Mumun tamamında kalın, iki taraflı hacim oluşmuştur; piyasa zaten anlaşmıştır, yeniden dengelenecek boşluk yoktur.';
+    drawMod3();
+  }));
+
+  function drawMod3() {
+    const box = document.getElementById('mod3SvgBox');
+    const w = Math.max(280, Math.round(box.clientWidth || 360)), h = 195;
+    const svg = makeSvg(w, h);
+    const blue = cssVar('--blue'), warm = cssVar('--warm'), accent = cssVar('--accent'), band = cssVar('--band'), txt = cssVar('--text');
+
+    svg.appendChild(el('rect', { x: 16, y: 58, width: w - 32, height: 74, rx: 6, fill: band, opacity: '0.65' }));
+    svg.appendChild(label(w - 24, 74, 'FVG Aralığı', txt, 'end', 12));
+
+    const prof = fvgMode === 'good'
+      ? [135, 110, 22, 18, 25, 125, 140]
+      : [130, 145, 155, 150, 140, 135, 125];
+    const maxW = w - 150;
+    prof.forEach((v, i) => {
+      const y = 26 + i * 22;
+      const bw = Math.round((v / 160) * maxW);
+      const isThin = fvgMode === 'good' && i >= 2 && i <= 4;
+      svg.appendChild(el('rect', { x: 24, y, width: bw, height: 15, rx: 3, fill: isThin ? accent : (fvgMode === 'good' ? blue : warm) }));
+      if (isThin && i === 3) svg.appendChild(label(30 + bw, y + 12, 'LVN + Stacked Imbalance', accent, 'start', 12));
+    });
+    if (fvgMode === 'bad') {
+      svg.appendChild(label(24, 186, 'Kalın iki taraflı hacim = Kabul edilmiş itki (Zayıf FVG)', warm, 'start', 12));
+    }
+    box.innerHTML = ''; box.appendChild(svg);
+  }
+
+  function drawAll() { drawHero(); drawMod2(); drawMod3(); }
+  const ro = new ResizeObserver(() => drawAll());
+  ['heroSvgBox', 'mod2SvgBox', 'mod3SvgBox'].forEach(id => { const n = document.getElementById(id); if (n) ro.observe(n); });
+  drawAll();
+}
+</script>
+</body>
+</html>

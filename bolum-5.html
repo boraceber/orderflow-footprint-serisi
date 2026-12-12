@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bölüm 5: Footprint Kurulumu ve Giriş Modelleri</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f7faf5; --text: #162620; --muted: #4d6158;
+    --band: #c5e0cd; --band-light: #e7f3eb; --panel: #ffffff;
+    --line: #d3dfd5; --warm: #a8551b; --accent: #d6127e; --blue: #1c6d88;
+    --btn-active-bg: #162620; --btn-active-text: #f7faf5;
+  }
+  [data-theme="dark"] {
+    --bg: #0e1b17; --text: #e3efe9; --muted: #9bb2a7;
+    --band: #1c4232; --band-light: #143025; --panel: #13261f;
+    --line: #2a4a3c; --warm: #e0925a; --accent: #ff5aab; --blue: #62c3de;
+    --btn-active-bg: #e3efe9; --btn-active-text: #0e1b17;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; background: var(--bg); color: var(--text);
+    font-family: 'Overpass', system-ui, -apple-system, sans-serif;
+    font-size: 16.5px; line-height: 1.62; overflow-x: hidden;
+  }
+  a { color: var(--blue); text-decoration: underline; text-underline-offset: 3px; }
+  h1, h2, h3, h4 { margin: 0 0 12px 0; font-weight: 800; line-height: 1.08; letter-spacing: -0.02em; }
+  h1 { font-size: clamp(30px, 4.4vw, 48px); }
+  h2 { font-size: clamp(24px, 3vw, 32px); }
+  h3 { font-size: clamp(19px, 2.2vw, 22px); }
+  p { margin: 0 0 14px 0; max-width: 66ch; }
+  button {
+    font-family: inherit; font-size: 15px; font-weight: 700; min-height: 44px; padding: 10px 16px;
+    border-radius: 8px; border: 1.5px solid var(--text); background: var(--panel); color: var(--text);
+    cursor: pointer; transition: background 0.15s, color 0.15s;
+  }
+  button:hover { background: var(--band-light); }
+  button.active { background: var(--btn-active-bg); color: var(--btn-active-text); }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 20px; }
+
+  .hero-band { background: var(--band); border-bottom: 1.5px solid var(--line); padding: 28px 0 32px; }
+  .hero-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+  .series-meta { font-size: 14px; font-weight: 700; color: var(--muted); }
+  .hero-grid { display: grid; grid-template-columns: 1.5fr 1fr; gap: 24px; align-items: start; }
+  .hero-stats { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+  .stat-pill { background: var(--panel); border: 1.5px solid var(--line); border-radius: 8px; padding: 7px 12px; font-size: 14px; font-weight: 700; }
+  .legend-card { background: var(--panel); border: 1.5px solid var(--line); border-radius: 10px; padding: 16px 18px; }
+  .legend-card h3 { font-size: 16px; margin-bottom: 10px; }
+  .legend-row { display: flex; align-items: center; gap: 10px; font-size: 14px; margin-bottom: 7px; }
+  .swatch { width: 14px; height: 14px; border-radius: 3px; flex-shrink: 0; }
+  .hero-interactive { margin-top: 24px; background: var(--panel); border: 1.5px solid var(--line); border-radius: 12px; padding: 18px; }
+  .hero-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .svg-box { width: 100%; overflow: hidden; }
+  .svg-caption { font-size: 13.5px; color: var(--muted); margin-top: 8px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+  .main-grid { display: grid; grid-template-columns: 260px 1fr; gap: 32px; padding: 32px 0 56px; align-items: start; }
+  .sidebar { position: sticky; top: 16px; background: var(--panel); border: 1.5px solid var(--line); border-radius: 12px; padding: 16px; }
+  .progress-head { font-size: 14px; font-weight: 700; margin-bottom: 8px; }
+  .progress-track { height: 8px; background: var(--band-light); border-radius: 99px; overflow: hidden; margin-bottom: 16px; border: 1px solid var(--line); }
+  .progress-fill { height: 100%; background: var(--blue); width: 0%; transition: width 0.25s; }
+  .nav-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .nav-item a { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 8px; text-decoration: none; color: var(--text); font-weight: 600; font-size: 14.5px; }
+  .nav-item a:hover { background: var(--band-light); }
+  .nav-dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--muted); flex-shrink: 0; }
+  .nav-item.done .nav-dot { background: var(--blue); border-color: var(--blue); }
+
+  .module { background: var(--panel); border: 1.5px solid var(--line); border-radius: 14px; padding: 26px; margin-bottom: 28px; }
+  .mod-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; flex-wrap: wrap; border-bottom: 1.5px solid var(--line); padding-bottom: 16px; margin-bottom: 20px; }
+  .mod-tag { display: inline-block; font-size: 13.5px; font-weight: 800; color: var(--blue); margin-bottom: 6px; }
+  .mod-split { display: grid; grid-template-columns: 1.05fr 1fr; gap: 24px; align-items: start; margin-bottom: 20px; }
+  .tool-card { background: var(--band-light); border: 1.5px solid var(--line); border-radius: 10px; padding: 16px; }
+  .step-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+  .step-counter { font-weight: 800; font-size: 14.5px; color: var(--muted); }
+
+  .example-box { background: var(--band-light); border-left: 4px solid var(--blue); border-radius: 8px; padding: 14px 16px; margin: 16px 0; }
+  .example-box strong { display: block; margin-bottom: 4px; color: var(--blue); }
+  .important-box { background: var(--bg); border-left: 4px solid var(--accent); border-radius: 8px; padding: 14px 16px; margin: 16px 0; }
+  .important-box strong { display: block; margin-bottom: 4px; color: var(--accent); }
+
+  table.data-table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 15px; }
+  .data-table th, .data-table td { text-align: left; padding: 11px 12px; border-bottom: 1.5px solid var(--line); }
+  .data-table th { background: var(--band-light); font-weight: 800; }
+
+  .quiz-box { border-top: 1.5px solid var(--line); padding-top: 18px; margin-top: 20px; }
+  .quiz-q { margin-bottom: 16px; }
+  .quiz-q p { font-weight: 700; margin-bottom: 8px; }
+  .quiz-opts { display: flex; flex-wrap: wrap; gap: 8px; }
+  .quiz-btn { min-height: 44px; text-align: left; font-weight: 600; }
+  .quiz-btn.correct { background: var(--blue); color: #ffffff; border-color: var(--blue); }
+  .quiz-btn.wrong { background: var(--warm); color: #ffffff; border-color: var(--warm); }
+  .quiz-fb { font-size: 14.5px; margin-top: 6px; font-weight: 600; min-height: 20px; }
+  .quiz-fb.ok { color: var(--blue); }
+  .quiz-fb.err { color: var(--warm); }
+  .source-links { margin-top: 18px; padding-top: 12px; border-top: 1px dashed var(--line); font-size: 14px; color: var(--muted); }
+
+  .glossary-section { background: var(--panel); border: 1.5px solid var(--line); border-radius: 14px; padding: 26px; margin-bottom: 36px; }
+  .search-input { width: 100%; max-width: 420px; min-height: 44px; padding: 10px 14px; border-radius: 8px; border: 1.5px solid var(--text); background: var(--bg); color: var(--text); font-family: inherit; font-size: 15.5px; margin-bottom: 16px; }
+  .glossary-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+  .glossary-item { background: var(--bg); border: 1.5px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .glossary-item strong { display: block; font-size: 15.5px; }
+  .glossary-item span { display: block; font-size: 13.5px; color: var(--blue); font-weight: 700; margin-bottom: 4px; }
+  .glossary-item p { font-size: 14px; margin: 0; color: var(--muted); }
+
+  footer { background: var(--band); border-top: 1.5px solid var(--line); padding: 28px 0; }
+  .footer-grid { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .footer-nav { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn-link { display: inline-flex; align-items: center; min-height: 44px; padding: 10px 16px; border-radius: 8px; border: 1.5px solid var(--text); background: var(--panel); color: var(--text); text-decoration: none; font-weight: 700; }
+  .btn-link:hover { background: var(--band-light); }
+  .disclaimer { margin-top: 16px; font-size: 13.5px; color: var(--muted); max-width: 78ch; }
+
+  @media (max-width: 900px) {
+    .hero-grid, .main-grid, .mod-split { grid-template-columns: 1fr; }
+    .sidebar { position: static; }
+    .nav-list { flex-direction: row; overflow-x: auto; padding-bottom: 6px; }
+    .nav-item { flex-shrink: 0; }
+  }
+  @media (max-width: 560px) {
+    .wrap { padding: 0 14px; }
+    .module { padding: 18px 14px; }
+    table.data-table thead { display: none; }
+    table.data-table, table.data-table tbody, table.data-table tr, table.data-table td { display: block; width: 100%; }
+    table.data-table tr { border: 1.5px solid var(--line); border-radius: 8px; margin-bottom: 10px; padding: 8px 10px; background: var(--bg); }
+    table.data-table td { border: none; padding: 4px 0; }
+    table.data-table td::before { content: attr(data-label) ": "; font-weight: 800; color: var(--muted); }
+  }
+</style>
+</head>
+<body>
+
+<header class="hero-band">
+  <div class="wrap">
+    <div class="hero-top">
+      <div class="series-meta">Christopher Creamer (Thrax) — Orderflow &amp; Footprint Serisi • Bölüm 5 / 6</div>
+      <button type="button" id="themeToggle">Koyu Tema</button>
+    </div>
+
+    <div class="hero-grid">
+      <div>
+        <h1>Footprint Kurulumu ve Giriş Modelleri</h1>
+        <p>Artık bağlamı, konumu ve seans yolunu biliyorsun; sıra tetiği çekmekte. Bu bölümde Creamer'ın ATAS Footprint ayarlarını, iki özel grafik kurulumunu ("Nerede" ve "Kim") ve 3 somut giriş modelini (Dönüş + 2 Devam Modeli) öğreneceksin.</p>
+        <div class="hero-stats">
+          <div class="stat-pill">4 Video</div>
+          <div class="stat-pill">4 Modül</div>
+          <div class="stat-pill">4 İnteraktif Çizim</div>
+          <div class="stat-pill">Önkoşul: Bölüm 1–4</div>
+        </div>
+      </div>
+
+      <div class="legend-card">
+        <h3>Seri Renk Anlamları</h3>
+        <div class="legend-row"><span class="swatch" style="background: var(--band);"></span><span>Yeşil bant: Kritik Seviye / LVN / FVG bölgesi</span></div>
+        <div class="legend-row"><span class="swatch" style="background: var(--blue);"></span><span>Mavi: Alıcıların tuttuğu / Long onay</span></div>
+        <div class="legend-row"><span class="swatch" style="background: var(--warm);"></span><span>Turuncu: Satıcıların tuttuğu / Short onay</span></div>
+        <div class="legend-row"><span class="swatch" style="background: var(--accent);"></span><span>Pembe: Fitil POC / 300+ Big Trade / Stacked Imbalance</span></div>
+      </div>
+    </div>
+
+    <div class="hero-interactive">
+      <div class="hero-controls">
+        <button type="button" class="hero-sc-btn active" data-sc="rev">Model 1: Dönüş (Fitil POC + Delta Flip)</button>
+        <button type="button" class="hero-sc-btn" data-sc="big">Model 2: Big Trade Kabulü (300+ MNQ)</button>
+        <button type="button" class="hero-sc-btn" data-sc="stack">Model 3: Stacked Imbalance Retest</button>
+      </div>
+      <div class="svg-box" id="heroSvgBox"></div>
+      <div class="svg-caption">
+        <span id="heroExplain">Dönüş Modeli: Kritik seviyede POC fitil içine yerleşir, ardından Delta Flip ile giriş onayı gelir.</span>
+        <span>temsili, gerçek veri değil</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap main-grid">
+  <aside class="sidebar">
+    <div class="progress-head" id="progressText">0 / 4 modül tamamlandı</div>
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    <ul class="nav-list">
+      <li class="nav-item" data-mod="m1"><a href="#m1"><span class="nav-dot"></span>Modül 1: ATAS &amp; 2 Grafik</a></li>
+      <li class="nav-item" data-mod="m2"><a href="#m2"><span class="nav-dot"></span>Modül 2: Dönüş Modeli</a></li>
+      <li class="nav-item" data-mod="m3"><a href="#m3"><span class="nav-dot"></span>Modül 3: Big Trade Devam</a></li>
+      <li class="nav-item" data-mod="m4"><a href="#m4"><span class="nav-dot"></span>Modül 4: Stacked Imbalance</a></li>
+    </ul>
+  </aside>
+
+  <div>
+    <!-- MODÜL 1 -->
+    <section class="module" id="m1">
+      <div class="mod-header">
+        <div>
+          <span class="mod-tag">Modül 1</span>
+          <h2>İki Footprint Grafiği ("Nerede" ve "Kim") &amp; ATAS Ayarları</h2>
+        </div>
+        <button type="button" class="mod-done-btn" data-done="m1">Tamamladım</button>
+      </div>
+
+      <div class="mod-split">
+        <div>
+          <p>Creamer ekranında iki farklı Footprint grafiğini yan yana kullanır. <strong>Grafik 1 ("Nerede")</strong>: <strong>Bid x Ask + Volume Profile</strong> modundadır; dengesizlikleri (%400, min 10 kontrat), büyük işlemleri ve altta yalnızca Delta + Volume gösteren <strong>Cluster Statistic</strong> şeridini taşır.</p>
+          <p><strong>Grafik 2 ("Kim")</strong>: <strong>Bid x Ask + Delta Profile</strong> modundadır ve fitillerde <strong>Emilim Elmasları (Absorption Diamonds)</strong> gösterir. Burada renkler çok önemlidir: elmas <strong>kimin ittiğine göre değil, kimin tuttuğuna göre ters renklenir</strong>. Dipteki mavi/yeşil elmas satıcıların itip başarısız olduğunu ve alıcıların tuttuğunu; tepedeki kırmızı elmas alıcıların itip satıcıların tuttuğunu gösterir.</p>
+        </div>
+
+        <div class="tool-card">
+          <h3>Karşılaştırma: Grafik 1 vs. Grafik 2</h3>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+            <button type="button" class="c-btn active" data-c="1">Grafik 1 ("Nerede")</button>
+            <button type="button" class="c-btn" data-c="2">Grafik 2 ("Kim")</button>
+          </div>
+          <div class="svg-box" id="mod1SvgBox"></div>
+          <div class="svg-caption">
+            <span id="mod1Explain">Grafik 1: Volume Profile modu sayesinde sarı POC tüm fiyat kademesini kaplar; yüksek çaba + sonuçsuzluk hemen görünür.</span>
+            <span>temsili, gerçek veri değil</span>
+          </div>
+        </div>
+      </div>
+
+      <table class="data-table">
+        <thead>
+          <tr><th>ATAS Ayarı</th><th>Değer</th><th>Neden?</th></tr>
+        </thead>
+        <tbody>
+          <tr><td data-label="ATAS Ayarı">Content &amp; Mode</td><td data-label="Değer">Bid x Ask / Volume Profile</td><td data-label="Neden?">POC tüm fiyat genişliğini kaplar, bulutlar hacim oranını gösterir.</td></tr>
+          <tr><td data-label="ATAS Ayarı">Imbalance Rate</td><td data-label="Değer">400% (Min. 10 kontrat)</td><td data-label="Neden?">Gürültüyü eler, gerçek tek taraflı baskıyı (4 kat fark) vurgular.</td></tr>
+          <tr><td data-label="ATAS Ayarı">Stacked Imbalance</td><td data-label="Değer">400 / Min 10 / Line till touch</td><td data-label="Neden?">Mavi (alıcı) ve kırmızı (satıcı) yığılma bölgelerini fiyata uzatır.</td></tr>
+          <tr><td data-label="ATAS Ayarı">Cluster Statistic</td><td data-label="Değer">Yalnızca Delta ve Volume</td><td data-label="Neden?">Alt şeritte opaklık yoğunluğa göre değişir (ör. -735, -1,000, 0).</td></tr>
+        </tbody>
+      </table>
+
+      <div class="example-box">
+        <strong>Videodaki Örnek</strong>
+        Creamer, <strong>C3 Gamma düğümü (30,945)</strong> seviyesinde Grafik 2 üzerinde +2,000 olan deltanın önce -2,000'e ardından -4,000'e nasıl döndüğünü ve pozisyon içindeyken bu grafiği momentum takibi için nasıl kullandığını gösterir.
+      </div>
+
+      <div class="quiz-box" data-quiz="q1">
+        <h3>Mini Kontrol</h3>
+        <div class="quiz-q">
+          <p>1. Grafik 2'de mumun alt fitilinde görünen mavi/yeşil emilim elması neyi ifade eder?</p>
+          <div class="quiz-opts">
+            <button type="button" class="quiz-btn" data-ok="1" data-msg="Doğru! Renk kimin ittiğini değil kimin tuttuğunu gösterir: satıcılar itti ama alıcılar tuttu.">Satıcılar itip başarısız oldu, alıcılar o seviyeyi tuttu</button>
+            <button type="button" class="quiz-btn" data-ok="0" data-msg="Yanlış. Tam tersi, elmas kimin tuttuğuna göre ters renklenir.">Alıcılar itip başarısız oldu, satıcılar tuttu</button>
+          </div>
+          <div class="quiz-fb"></div>
+        </div>
+      </div>
+
+      <div class="source-links">
+        Kaynak videolar:
+        <a href="https://www.youtube.com/watch?v=UP5dlJThxU8" target="_blank" rel="noopener">Exact ATAS Footprint Settings</a> •
+        <a href="https://www.youtube.com/watch?v=Y8CtNKWtu0o" target="_blank" rel="noopener">The 2 Footprint Charts That Changed My Trading</a>
+      </div>
+    </section>
+
+    <!-- MODÜL 2 -->
+    <section class="module" id="m2">
+      <div class="mod-header">
+        <div>
+          <span class="mod-tag">Modül 2</span>
+          <h2>Dönüş Giriş Modeli: Fitil POC + Delta Flip</h2>
+        </div>
+        <button type="button" class="mod-done-btn" data-done="m2">Tamamladım</button>
+      </div>
+
+      <div class="mod-split">
+        <div>
+          <p>Normalde mumların %80'inde <strong>POC (en yüksek hacim noktası)</strong> mumun gövdesinde oluşur. Eğer kritik bir seviyede (FVG, önceki tepe/dip) POC <strong>fitilin içine</strong> yerleşirse, orada büyük bir tuzak kurulmuş demektir.</p>
+          <p><strong>3 Adımlı Kural:</strong><br>
+          1. Kritik bir seviyede (FVG, seans tepesi/dibi) ol.<br>
+          2. <strong>Long</strong> için POC'nin alt fitilde ve <strong>Bid</strong> tarafında (solda — satıcılar tuzağa düştü), <strong>Short</strong> için üst fitilde ve <strong>Ask</strong> tarafında (sağda — alıcılar tuzağa düştü) oluşmasını ve mumun kapanmasını bekle.<br>
+          3. Sonraki mumda <strong>Delta dönüşü (Delta Flip)</strong> geldiğinde POC'nin 1–2 puan üzerinden limit giriş yap, stopu emilim mumunun arkasına koy.</p>
+        </div>
+
+        <div class="tool-card">
+          <h3>Adım Adım Dönüş Girişi (Long Örneği)</h3>
+          <div class="svg-box" id="mod2SvgBox"></div>
+          <div class="step-bar">
+            <div style="display:flex; gap:8px;">
+              <button type="button" id="m2Prev">Geri</button>
+              <button type="button" id="m2Next">İleri</button>
+            </div>
+            <span class="step-counter" id="m2Counter">1 / 3</span>
+          </div>
+          <div class="svg-caption">
+            <span id="m2Explain">1. Kritik FVG / destek seviyesinde alt fitilde Bid tarafında yüksek hacim (POC) oluşur.</span>
+            <span>temsili, gerçek veri değil</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="example-box">
+        <strong>Videodaki 2 Gerçek Örnek</strong>
+        1) 5 dakikalık FVG içinde Asya seansı deltası <strong>-915</strong>'ten <strong>+156</strong>'ya döndü; POC'nin 1–2 puan üstünden giriş, emilim mumu altına stop ve 1:2 RR alındı.<br>
+        2) 15 dakikalık eşit tepeler desteğe döndü; Londra tepelerinde (5:30 a.m. PST) MNQ deltası <strong>-2,000</strong>'den <strong>+2,000</strong>'e döndü ve 1 micro kontratta <strong>$28 riskle $148 kazanç</strong> sağlandı.
+      </div>
+
+      <div class="quiz-box" data-quiz="q2">
+        <h3>Mini Kontrol</h3>
+        <div class="quiz-q">
+          <p>1. Long (alış) yönlü bir dönüş kurulumunda fitildeki POC hangi tarafta baskın olmalıdır?</p>
+          <div class="quiz-opts">
+            <button type="button" class="quiz-btn" data-ok="1" data-msg="Doğru! Alt fitilde Bid tarafında yoğun hacim, dipte satanların tuzağa düştüğünü gösterir.">Bid tarafında (satıcıların tuzağa düştüğü sol taraf)</button>
+            <button type="button" class="quiz-btn" data-ok="0" data-msg="Yanlış. Ask tarafı tepede alıcıların tuzağa düştüğü Short dönüşlerinde aranır.">Ask tarafında (sağ taraf)</button>
+          </div>
+          <div class="quiz-fb"></div>
+        </div>
+      </div>
+
+      <div class="source-links">
+        Kaynak video: <a href="https://www.youtube.com/watch?v=k41nIqVZaTg" target="_blank" rel="noopener">How I Time Reversals Using Footprint Absorption</a>
+      </div>
+    </section>
+
+    <!-- MODÜL 3 -->
+    <section class="module" id="m3">
+      <div class="mod-header">
+        <div>
+          <span class="mod-tag">Modül 3</span>
+          <h2>Devam Modeli 1: Büyük İşlem Kabulü (Big Trade Acceptance)</h2>
+        </div>
+        <button type="button" class="mod-done-btn" data-done="m3">Tamamladım</button>
+      </div>
+
+      <div class="mod-split">
+        <div>
+          <p>Trend yönünde devam işlemi açarken <strong>emilim</strong> değil, <strong>kabul (acceptance)</strong> ararız. Yani büyük bir oyuncu devreye girdiğinde fiyat o yönde güçlü bir kapanış yapmalıdır (yalnızca fitil bırakmamalıdır).</p>
+          <p>Creamer'ın MNQ için minimum filtresi <strong>300 kontrat</strong>tır. Uygulama <strong>2 mumda</strong> yapılır: <strong>1. Mum</strong> büyük işlemi ve güçlü kapanışı onaylar; <strong>2. Mum</strong> hemen o bölgeye geri çekilir, karşı taraf başarısız olur ve büyük işlemin yönüne yeniden katılırsın. Stop bölgenin arkasındadır.</p>
+        </div>
+
+        <div class="tool-card">
+          <h3>2 Mumlu Big Trade Uygulaması</h3>
+          <div class="svg-box" id="mod3SvgBox"></div>
+          <div class="svg-caption">
+            <span>Mum 1'de 300+ kontratla güçlü kapanış, Mum 2'de bölgeye çekilme ve devam girişi.</span>
+            <span>temsili, gerçek veri değil</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="example-box">
+        <strong>Videodaki Canlı Yayın Örneği</strong>
+        Bid tarafında <strong>2,000 micro kontrat</strong> basıldıktan sonra güçlü düşüş kapanışı geldi. 2. mumun geri çekilmesinde <strong>2R</strong> hedefli short açıldı ve önceki 5 dakikalık dip kırılınca stop başa başa (BE) çekildi. Creamer bu modelin Apex fonlu hesaplarını geçmesinde kilit rol oynadığını belirtir.
+      </div>
+
+      <div class="quiz-box" data-quiz="q3">
+        <h3>Mini Kontrol</h3>
+        <div class="quiz-q">
+          <p>1. Big Trade Acceptance modelinde büyük işlem sonrası mum nasıl kapanmalıdır?</p>
+          <div class="quiz-opts">
+            <button type="button" class="quiz-btn" data-ok="1" data-msg="Doğru! Büyük işlemin yönünde güçlü bir gövde kapanışı (kabul) şarttır.">Güçlü gövde kapanışıyla devam yönünde (kabul)</button>
+            <button type="button" class="quiz-btn" data-ok="0" data-msg="Yanlış. Uzun fitil kapanışı kabul değil, emilim/reddedilme işaretidir.">Uzun bir fitil bırakıp ters yönde</button>
+          </div>
+          <div class="quiz-fb"></div>
+        </div>
+      </div>
+
+      <div class="source-links">
+        Kaynak video: <a href="https://www.youtube.com/watch?v=raCTiS4RNno" target="_blank" rel="noopener">2 Continuation Entry Models I Trade Using Orderflow</a>
+      </div>
+    </section>
+
+    <!-- MODÜL 4 -->
+    <section class="module" id="m4">
+      <div class="mod-header">
+        <div>
+          <span class="mod-tag">Modül 4</span>
+          <h2>Devam Modeli 2: Yığılmış Dengesizlik (Stacked Imbalance) Retesti</h2>
+        </div>
+        <button type="button" class="mod-done-btn" data-done="m4">Tamamladım</button>
+      </div>
+
+      <div class="mod-split">
+        <div>
+          <p>İkinci devam modelinde yine mumun içindeki dengesizliklerden faydalanırız, ama her yığılmayı değil yalnızca <strong>uç yığılmaları (extreme stacks)</strong> seçeriz. En iyi yığılmalar, mumun kendi Volume Profile'ındaki <strong>LVN cebinin</strong> içinde oluşanlardır.</p>
+          <p>Çok kritik bir kural: <strong>Mum kapanışını mutlaka bekle</strong>; çünkü mum bitmeden görünen dengesizlikler kapanışa kadar kaybolabilir. Mum kapandıktan sonra 2. mumun o yığılma bölgesine çekilmesinde işleme girersin ve bir sonraki güçlü itki mumunda stopunu başa başa (BE) çekersin.</p>
+        </div>
+
+        <div class="tool-card">
+          <h3>Stacked Imbalance + LVN Cebi</h3>
+          <div class="svg-box" id="mod4SvgBox"></div>
+          <div class="svg-caption">
+            <span>LVN boşluğu içindeki Stacked Imbalance bölgesi Mum 2'de destek/direnç olarak test edilir.</span>
+            <span>temsili, gerçek veri değil</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="important-box">
+        <strong>Önemli</strong>
+        Canlı mum henüz kapanmadan "yığılma oluştu" diye acele giriş yapma; mum kapanana kadar karşı taraf o boşluğu doldurabilir ve dengesizlik silinebilir.
+      </div>
+
+      <div class="quiz-box" data-quiz="q4">
+        <h3>Mini Kontrol</h3>
+        <div class="quiz-q">
+          <p>1. Stacked Imbalance devam modelinde neden mum kapanışını beklemeliyiz?</p>
+          <div class="quiz-opts">
+            <button type="button" class="quiz-btn" data-ok="1" data-msg="Doğru! Mum kapanmadan önceki dengesizlikler son saniyede dolup kaybolabilir.">Kapanıştan önce dengesizlikler kaybolabileceği için</button>
+            <button type="button" class="quiz-btn" data-ok="0" data-msg="Yanlış. Emir komisyonlarıyla ilgisi yoktur.">Komisyon indiriminden yararlanmak için</button>
+          </div>
+          <div class="quiz-fb"></div>
+        </div>
+      </div>
+
+      <div class="source-links">
+        Kaynak video: <a href="https://www.youtube.com/watch?v=raCTiS4RNno" target="_blank" rel="noopener">2 Continuation Entry Models I Trade Using Orderflow</a>
+      </div>
+    </section>
+
+    <section class="glossary-section" id="sozluk">
+      <h2>Bölüm 5 Sözlüğü</h2>
+      <input type="search" class="search-input" id="glossarySearch" placeholder="Terim ara (ör. ATAS, Big Trade, BE)...">
+      <div class="glossary-grid" id="glossaryGrid"></div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="footer-nav">
+        <a class="btn-link" href="bolum-4.html">Önceki: Bölüm 4</a>
+        <a class="btn-link" href="index.html">Seri Ana Sayfası</a>
+        <a class="btn-link" href="bolum-6.html">Sonraki: Bölüm 6 (Psikoloji ve Hayatta Kalma)</a>
+      </div>
+      <div style="font-size:14px; font-weight:700; color:var(--muted);">Kaynak: Christopher Creamer | Orderflow Trader</div>
+    </div>
+    <p class="disclaimer">Sorumluluk Notu: Bu içerik yalnızca eğitim amaçlıdır. Yatırım tavsiyesi değildir.</p>
+  </div>
+</footer>
+
+<script>
+{
+  const PREFIX = 'b5_';
+  const MODS = ['m1', 'm2', 'm3', 'm4'];
+  const GLOSSARY = [
+    { en: 'Imbalance Rate (400%)', tr: 'Dengesizlik Oranı', desc: 'Alıcı ve satıcı arasında en az 4 kat fark olan seviyeleri vurgulayan ATAS ayarı.' },
+    { en: 'Absorption Diamonds', tr: 'Emilim Elmasları', desc: 'Fitillerde başarısız baskıyı kimin tuttuğuna göre ters renkle işaretleyen gösterge.' },
+    { en: 'Big Trade Acceptance', tr: 'Büyük İşlem Kabulü', desc: '300+ kontratlık büyük emir sonrası güçlü kapanış ve 2. mum çekilmesiyle devam girişi.' },
+    { en: 'Breakeven (BE)', tr: 'Başa Baş Stop', desc: 'Fiyat hedeflenen ara seviyeyi kırdığında stopu giriş fiyatına çekme kuralı.' }
+  ];
+
+  function safeGet(k, def) { try { const v = localStorage.getItem(PREFIX + k); return v === null ? def : v; } catch (e) { return def; } }
+  function safeSet(k, v) { try { localStorage.setItem(PREFIX + k, v); } catch (e) {} }
+
+  const root = document.documentElement, themeBtn = document.getElementById('themeToggle');
+  function applyTheme(t) {
+    if (t === 'dark') root.setAttribute('data-theme', 'dark'); else root.removeAttribute('data-theme');
+    themeBtn.textContent = t === 'dark' ? 'Açık Tema' : 'Koyu Tema';
+  }
+  let curTheme = safeGet('theme', '');
+  if (!curTheme) { try { curTheme = localStorage.getItem('of_theme') || 'light'; } catch (e) { curTheme = 'light'; } }
+  applyTheme(curTheme);
+  themeBtn.addEventListener('click', () => {
+    curTheme = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    safeSet('theme', curTheme); try { localStorage.setItem('of_theme', curTheme); } catch (e) {}
+    applyTheme(curTheme); drawAll();
+  });
+
+  function updateProgress() {
+    let c = 0;
+    MODS.forEach(m => {
+      const ok = safeGet('done_' + m, '0') === '1'; if (ok) c++;
+      const btn = document.querySelector(`.mod-done-btn[data-done="${m}"]`), nav = document.querySelector(`.nav-item[data-mod="${m}"]`);
+      if (btn) { btn.classList.toggle('active', ok); btn.textContent = ok ? 'Tamamlandı' : 'Tamamladım'; }
+      if (nav) nav.classList.toggle('done', ok);
+    });
+    document.getElementById('progressText').textContent = `${c} / ${MODS.length} modül tamamlandı`;
+    document.getElementById('progressFill').style.width = `${(c / MODS.length) * 100}%`;
+  }
+  document.querySelectorAll('.mod-done-btn').forEach(b => b.addEventListener('click', () => {
+    const m = b.getAttribute('data-done');
+    safeSet('done_' + m, safeGet('done_' + m, '0') === '1' ? '0' : '1');
+    updateProgress();
+  }));
+  updateProgress();
+
+  document.querySelectorAll('.quiz-box').forEach(box => box.querySelectorAll('.quiz-q').forEach(q => {
+    const btns = q.querySelectorAll('.quiz-btn'), fb = q.querySelector('.quiz-fb');
+    btns.forEach(b => b.addEventListener('click', () => {
+      btns.forEach(x => x.classList.remove('correct', 'wrong'));
+      const ok = b.getAttribute('data-ok') === '1';
+      b.classList.add(ok ? 'correct' : 'wrong');
+      fb.textContent = b.getAttribute('data-msg'); fb.className = 'quiz-fb ' + (ok ? 'ok' : 'err');
+    }));
+  }));
+
+  const gGrid = document.getElementById('glossaryGrid');
+  function renderGlossary(q) {
+    const f = q.trim().toLowerCase(); gGrid.innerHTML = '';
+    GLOSSARY.filter(i => !f || i.en.toLowerCase().includes(f) || i.tr.toLowerCase().includes(f) || i.desc.toLowerCase().includes(f))
+      .forEach(i => { const d = document.createElement('div'); d.className = 'glossary-item'; d.innerHTML = `<strong>${i.en}</strong><span>${i.tr}</span><p>${i.desc}</p>`; gGrid.appendChild(d); });
+  }
+  document.getElementById('glossarySearch').addEventListener('input', e => renderGlossary(e.target.value));
+  renderGlossary('');
+
+  function cssVar(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+  function makeSvg(w, h) {
+    const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    s.setAttribute('viewBox', `0 0 ${w} ${h}`); s.setAttribute('width', '100%'); s.setAttribute('height', h); s.style.display = 'block';
+    return s;
+  }
+  function el(t, a, txt) { const n = document.createElementNS('http://www.w3.org/2000/svg', t); for (const k in a) n.setAttribute(k, a[k]); if (txt !== undefined) n.textContent = txt; return n; }
+  function label(x, y, txt, col, anchor = 'start', sz = 13) {
+    return el('text', { x, y, fill: col, 'font-size': sz, 'font-weight': '700', 'font-family': 'Overpass, sans-serif', 'text-anchor': anchor, stroke: cssVar('--panel'), 'stroke-width': '4', 'paint-order': 'stroke' }, txt);
+  }
+
+  let heroSc = 'rev';
+  const heroMsgs = {
+    rev: 'Dönüş Modeli: Kritik seviyede POC fitil içine yerleşir, ardından Delta Flip ile giriş onayı gelir.',
+    big: 'Big Trade Kabulü: 300+ MNQ işlemi sonrası güçlü kapanış ve 2. mum çekilmesiyle devam girişi.',
+    stack: 'Stacked Imbalance: LVN cebi içindeki 400% yığılmaya 2. mumda yeniden test girişi.'
+  };
+  document.querySelectorAll('.hero-sc-btn').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.hero-sc-btn').forEach(x => x.classList.remove('active'));
+    b.classList.add('active'); heroSc = b.getAttribute('data-sc');
+    document.getElementById('heroExplain').textContent = heroMsgs[heroSc];
+    drawHero();
+  }));
+
+  function drawHero() {
+    const box = document.getElementById('heroSvgBox');
+    const w = Math.max(300, Math.round(box.clientWidth || 700)), h = 170;
+    const svg = makeSvg(w, h);
+    const blue = cssVar('--blue'), warm = cssVar('--warm'), accent = cssVar('--accent'), band = cssVar('--band'), txt = cssVar('--text');
+    svg.appendChild(el('rect', { x: 16, y: 112, width: w - 32, height: 32, rx: 6, fill: band }));
+    if (heroSc === 'rev') {
+      svg.appendChild(el('line', { x1: 90, y1: 65, x2: 90, y2: 140, stroke: warm, 'stroke-width': 3 }));
+      svg.appendChild(el('rect', { x: 74, y: 65, width: 32, height: 42, rx: 4, fill: warm }));
+      svg.appendChild(el('circle', { cx: 90, cy: 130, r: 8, fill: accent }));
+      svg.appendChild(el('rect', { x: 170, y: 40, width: 32, height: 68, rx: 4, fill: blue }));
+      svg.appendChild(label(w - 24, 55, 'Fitilde POC + Sonraki Mumda Delta Flip', accent, 'end', 13));
+    } else if (heroSc === 'big') {
+      svg.appendChild(el('rect', { x: 80, y: 35, width: 36, height: 85, rx: 4, fill: blue }));
+      svg.appendChild(el('circle', { cx: 98, cy: 85, r: 11, fill: accent }));
+      svg.appendChild(el('rect', { x: 160, y: 68, width: 36, height: 36, rx: 4, fill: warm, opacity: '0.6' }));
+      svg.appendChild(el('rect', { x: 240, y: 22, width: 36, height: 60, rx: 4, fill: blue }));
+      svg.appendChild(label(w - 24, 55, '300+ MNQ Güçlü Kapanış -> Mum 2 Giriş', blue, 'end', 13));
+    } else {
+      svg.appendChild(el('rect', { x: 80, y: 35, width: 36, height: 85, rx: 4, fill: blue }));
+      svg.appendChild(el('rect', { x: 80, y: 74, width: w - 120, height: 18, rx: 4, fill: accent, opacity: '0.3' }));
+      svg.appendChild(label(w - 24, 88, 'Stacked Imbalance (400%) LVN Bölgesi', accent, 'end', 12.5));
+    }
+    box.innerHTML = ''; box.appendChild(svg);
+  }
+
+  let cMode = '1';
+  document.querySelectorAll('.c-btn').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.c-btn').forEach(x => x.classList.remove('active'));
+    b.classList.add('active'); cMode = b.getAttribute('data-c');
+    document.getElementById('mod1Explain').textContent = cMode === '1'
+      ? 'Grafik 1: Volume Profile modu sayesinde sarı POC tüm fiyat kademesini kaplar; yüksek çaba + sonuçsuzluk hemen görünür.'
+      : 'Grafik 2: Delta Profile ve fitildeki emilim elmasları kimin tuttuğunu gösterir (Dipte mavi = Alıcılar tuttu).';
+    drawMod1();
+  }));
+  function drawMod1() {
+    const box = document.getElementById('mod1SvgBox');
+    const w = Math.max(280, Math.round(box.clientWidth || 360)), h = 165;
+    const svg = makeSvg(w, h);
+    const blue = cssVar('--blue'), warm = cssVar('--warm'), accent = cssVar('--accent'), txt = cssVar('--text');
+    if (cMode === '1') {
+      [55, 140, 90, 45].forEach((len, i) => {
+        const y = 24 + i * 32;
+        svg.appendChild(el('rect', { x: 20, y, width: len, height: 22, rx: 4, fill: i === 1 ? accent : blue }));
+        svg.appendChild(label(28 + len, y + 16, i === 1 ? 'POC (Volume Profile)' : 'Bid x Ask', i === 1 ? accent : txt, 'start', 12));
+      });
+    } else {
+      const cx = Math.round(w * 0.35);
+      svg.appendChild(el('line', { x1: cx, y1: 24, x2: cx, y2: 145, stroke: blue, 'stroke-width': 3 }));
+      svg.appendChild(el('rect', { x: cx - 22, y: 35, width: 44, height: 56, rx: 4, fill: blue }));
+      svg.appendChild(el('polygon', { points: `${cx},118 ${cx+12},130 ${cx},142 ${cx-12},130`, fill: blue }));
+      svg.appendChild(label(cx + 30, 134, 'Mavi Elmas: Alıcılar Tuttu', blue, 'start', 12.5));
+    }
+    box.innerHTML = ''; box.appendChild(svg);
+  }
+
+  let m2Step = 1;
+  const m2Texts = [
+    '1. Kritik FVG / destek seviyesinde alt fitilde Bid tarafında yüksek hacim (POC) oluşur.',
+    '2. Mum kapanışı beklenir; satıcılar dipte tuzağa düşmüştür.',
+    '3. Sonraki mumda Delta Flip ile POC 1-2 puan üstünden limit giriş yapılır.'
+  ];
+  function updM2() {
+    document.getElementById('m2Counter').textContent = `${m2Step} / 3`;
+    document.getElementById('m2Explain').textContent = m2Texts[m2Step - 1];
+    drawMod2();
+  }
+  document.getElementById('m2Prev').addEventListener('click', () => { m2Step = m2Step > 1 ? m2Step - 1 : 3; updM2(); });
+  document.getElementById('m2Next').addEventListener('click', () => { m2Step = m2Step < 3 ? m2Step + 1 : 1; updM2(); });
+  function drawMod2() {
+    const box = document.getElementById('mod2SvgBox');
+    const w = Math.max(280, Math.round(box.clientWidth || 360)), h = 160;
+    const svg = makeSvg(w, h);
+    const blue = cssVar('--blue'), warm = cssVar('--warm'), accent = cssVar('--accent'), band = cssVar('--band');
+    svg.appendChild(el('rect', { x: 10, y: 105, width: w - 20, height: 34, rx: 5, fill: band }));
+    svg.appendChild(el('line', { x1: 65, y1: 50, x2: 65, y2: 132, stroke: warm, 'stroke-width': 3 }));
+    svg.appendChild(el('rect', { x: 50, y: 50, width: 30, height: 42, rx: 4, fill: warm }));
+    svg.appendChild(el('circle', { cx: 65, cy: 122, r: 8, fill: accent }));
+    if (m2Step >= 2) svg.appendChild(label(92, 126, 'Bid Fitil POC', accent, 'start', 12));
+    if (m2Step >= 3) {
+      svg.appendChild(el('rect', { x: 170, y: 30, width: 30, height: 65, rx: 4, fill: blue }));
+      svg.appendChild(label(210, 66, 'Delta Flip + Limit Giriş', blue, 'start', 12));
+    }
+    box.innerHTML = ''; box.appendChild(svg);
+  }
+
+  function drawMod3() {
+    const box = document.getElementById('mod3SvgBox');
+    const w = Math.max(280, Math.round(box.clientWidth || 360)), h = 155;
+    const svg = makeSvg(w, h);
+    const blue = cssVar('--blue'), warm = cssVar('--warm'), accent = cssVar('--accent');
+    svg.appendChild(el('rect', { x: 40, y: 24, width: 32, height: 80, rx: 4, fill: warm }));
+    svg.appendChild(el('circle', { cx: 56, cy: 62, r: 11, fill: accent }));
+    svg.appendChild(label(82, 66, 'Mum 1: 300+ MNQ Kabul', accent, 'start', 12));
+    svg.appendChild(el('rect', { x: 180, y: 54, width: 32, height: 42, rx: 4, fill: blue, opacity: '0.6' }));
+    svg.appendChild(el('rect', { x: 245, y: 68, width: 32, height: 64, rx: 4, fill: warm }));
+    svg.appendChild(label(212, 36, 'Mum 2 Çekilme & Giriş', warm, 'middle', 12));
+    box.innerHTML = ''; box.appendChild(svg);
+  }
+
+  function drawMod4() {
+    const box = document.getElementById('mod4SvgBox');
+    const w = Math.max(280, Math.round(box.clientWidth || 360)), h = 155;
+    const svg = makeSvg(w, h);
+    const blue = cssVar('--blue'), accent = cssVar('--accent'), band = cssVar('--band');
+    svg.appendChild(el('rect', { x: 20, y: 65, width: w - 40, height: 28, rx: 5, fill: band }));
+    svg.appendChild(el('rect', { x: 45, y: 26, width: 32, height: 85, rx: 4, fill: blue }));
+    svg.appendChild(el('rect', { x: 150, y: 54, width: 32, height: 34, rx: 4, fill: blue, opacity: '0.6' }));
+    svg.appendChild(el('rect', { x: 225, y: 20, width: 32, height: 55, rx: 4, fill: blue }));
+    svg.appendChild(label(w - 24, 83, 'LVN + Stacked Imbalance', accent, 'end', 12));
+    box.innerHTML = ''; box.appendChild(svg);
+  }
+
+  function drawAll() { drawHero(); drawMod1(); drawMod2(); drawMod3(); drawMod4(); }
+  const ro = new ResizeObserver(() => drawAll());
+  ['heroSvgBox', 'mod1SvgBox', 'mod2SvgBox', 'mod3SvgBox', 'mod4SvgBox'].forEach(id => { const n = document.getElementById(id); if (n) ro.observe(n); });
+  drawAll();
+}
+</script>
+</body>
+</html>

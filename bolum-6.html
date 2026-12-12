@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bölüm 6: Psikoloji, Back-End Tightening ve Hayatta Kalma</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f7faf5; --text: #162620; --muted: #4d6158;
+    --band: #c5e0cd; --band-light: #e7f3eb; --panel: #ffffff;
+    --line: #d3dfd5; --warm: #a8551b; --accent: #d6127e; --blue: #1c6d88;
+    --btn-active-bg: #162620; --btn-active-text: #f7faf5;
+  }
+  [data-theme="dark"] {
+    --bg: #0e1b17; --text: #e3efe9; --muted: #9bb2a7;
+    --band: #1c4232; --band-light: #143025; --panel: #13261f;
+    --line: #2a4a3c; --warm: #e0925a; --accent: #ff5aab; --blue: #62c3de;
+    --btn-active-bg: #e3efe9; --btn-active-text: #0e1b17;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; background: var(--bg); color: var(--text);
+    font-family: 'Overpass', system-ui, -apple-system, sans-serif;
+    font-size: 16.5px; line-height: 1.62; overflow-x: hidden;
+  }
+  a { color: var(--blue); text-decoration: underline; text-underline-offset: 3px; }
+  h1, h2, h3, h4 { margin: 0 0 12px 0; font-weight: 800; line-height: 1.08; letter-spacing: -0.02em; }
+  h1 { font-size: clamp(30px, 4.4vw, 48px); }
+  h2 { font-size: clamp(24px, 3vw, 32px); }
+  h3 { font-size: clamp(19px, 2.2vw, 22px); }
+  p { margin: 0 0 14px 0; max-width: 66ch; }
+  button {
+    font-family: inherit; font-size: 15px; font-weight: 700; min-height: 44px; padding: 10px 16px;
+    border-radius: 8px; border: 1.5px solid var(--text); background: var(--panel); color: var(--text);
+    cursor: pointer; transition: background 0.15s, color 0.15s;
+  }
+  button:hover { background: var(--band-light); }
+  button.active { background: var(--btn-active-bg); color: var(--btn-active-text); }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 20px; }
+
+  .hero-band { background: var(--band); border-bottom: 1.5px solid var(--line); padding: 28px 0 32px; }
+  .hero-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+  .series-meta { font-size: 14px; font-weight: 700; color: var(--muted); }
+  .hero-grid { display: grid; grid-template-columns: 1.5fr 1fr; gap: 24px; align-items: start; }
+  .hero-stats { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+  .stat-pill { background: var(--panel); border: 1.5px solid var(--line); border-radius: 8px; padding: 7px 12px; font-size: 14px; font-weight: 700; }
+  .legend-card { background: var(--panel); border: 1.5px solid var(--line); border-radius: 10px; padding: 16px 18px; }
+  .legend-card h3 { font-size: 16px; margin-bottom: 10px; }
+  .legend-row { display: flex; align-items: center; gap: 10px; font-size: 14px; margin-bottom: 7px; }
+  .swatch { width: 14px; height: 14px; border-radius: 3px; flex-shrink: 0; }
+  .hero-interactive { margin-top: 24px; background: var(--panel); border: 1.5px solid var(--line); border-radius: 12px; padding: 18px; }
+  .hero-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .svg-box { width: 100%; overflow: hidden; }
+  .svg-caption { font-size: 13.5px; color: var(--muted); margin-top: 8px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+  .main-grid { display: grid; grid-template-columns: 260px 1fr; gap: 32px; padding: 32px 0 56px; align-items: start; }
+  .sidebar { position: sticky; top: 16px; background: var(--panel); border: 1.5px solid var(--line); border-radius: 12px; padding: 16px; }
+  .progress-head { font-size: 14px; font-weight: 700; margin-bottom: 8px; }
+  .progress-track { height: 8px; background: var(--band-light); border-radius: 99px; overflow: hidden; margin-bottom: 16px; border: 1px solid var(--line); }
+  .progress-fill { height: 100%; background: var(--blue); width: 0%; transition: width 0.25s; }
+  .nav-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .nav-item a { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 8px; text-decoration: none; color: var(--text); font-weight: 600; font-size: 14.5px; }
+  .nav-item a:hover { background: var(--band-light); }
+  .nav-dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--muted); flex-shrink: 0; }
+  .nav-item.done .nav-dot { background: var(--blue); border-color: var(--blue); }
+
+  .module { background: var(--panel); border: 1.5px solid var(--line); border-radius: 14px; padding: 26px; margin-bottom: 28px; }
+  .mod-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; flex-wrap: wrap; border-bottom: 1.5px solid var(--line); padding-bottom: 16px; margin-bottom: 20px; }
+  .mod-tag { display: inline-block; font-size: 13.5px; font-weight: 800; color: var(--blue); margin-bottom: 6px; }
+  .mod-split { display: grid; grid-template-columns: 1.05fr 1fr; gap: 24px; align-items: start; margin-bottom: 20px; }
+  .tool-card { background: var(--band-light); border: 1.5px solid var(--line); border-radius: 10px; padding: 16px; }
+  .num-input { width: 100%; min-height: 44px; padding: 8px 10px; border-radius: 8px; border: 1.5px solid var(--text); background: var(--panel); color: var(--text); font-family: inherit; font-size: 15px; font-weight: 700; }
+
+  .important-box { background: var(--bg); border-left: 4px solid var(--accent); border-radius: 8px; padding: 14px 16px; margin: 16px 0; }
+  .important-box strong { display: block; margin-bottom: 4px; color: var(--accent); }
+
+  .quiz-box { border-top: 1.5px solid var(--line); padding-top: 18px; margin-top: 20px; }
+  .quiz-q { margin-bottom: 16px; }
+  .quiz-q p { font-weight: 700; margin-bottom: 8px; }
+  .quiz-opts { display: flex; flex-wrap: wrap; gap: 8px; }
+  .quiz-btn { min-height: 44px; text-align: left; font-weight: 600; }
+  .quiz-btn.correct { background: var(--blue); color: #ffffff; border-color: var(--blue); }
+  .quiz-btn.wrong { background: var(--warm); color: #ffffff; border-color: var(--warm); }
+  .quiz-fb { font-size: 14.5px; margin-top: 6px; font-weight: 600; min-height: 20px; }
+  .quiz-fb.ok { color: var(--blue); }
+  .quiz-fb.err { color: var(--warm); }
+  .source-links { margin-top: 18px; padding-top: 12px; border-top: 1px dashed var(--line); font-size: 14px; color: var(--muted); }
+
+  .glossary-section { background: var(--panel); border: 1.5px solid var(--line); border-radius: 14px; padding: 26px; margin-bottom: 36px; }
+  .search-input { width: 100%; max-width: 420px; min-height: 44px; padding: 10px 14px; border-radius: 8px; border: 1.5px solid var(--text); background: var(--bg); color: var(--text); font-family: inherit; font-size: 15.5px; margin-bottom: 16px; }
+  .glossary-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+  .glossary-item { background: var(--bg); border: 1.5px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .glossary-item strong { display: block; font-size: 15.5px; }
+  .glossary-item span { display: block; font-size: 13.5px; color: var(--blue); font-weight: 700; margin-bottom: 4px; }
+  .glossary-item p { font-size: 14px; margin: 0; color: var(--muted); }
+
+  footer { background: var(--band); border-top: 1.5px solid var(--line); padding: 28px 0; }
+  .footer-grid { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .footer-nav { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn-link { display: inline-flex; align-items: center; min-height: 44px; padding: 10px 16px; border-radius: 8px; border: 1.5px solid var(--text); background: var(--panel); color: var(--text); text-decoration: none; font-weight: 700; }
+  .btn-link:hover { background: var(--band-light); }
+  .disclaimer { margin-top: 16px; font-size: 13.5px; color: var(--muted); max-width: 78ch; }
+
+  @media (max-width: 900px) {
+    .hero-grid, .main-grid, .mod-split { grid-template-columns: 1fr; }
+    .sidebar { position: static; }
+    .nav-list { flex-direction: row; overflow-x: auto; padding-bottom: 6px; }
+    .nav-item { flex-shrink: 0; }
+  }
+  @media (max-width: 560px) {
+    .wrap { padding: 0 14px; }
+    .module { padding: 18px 14px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="hero-band">
+  <div class="wrap">
+    <div class="hero-top">
+      <div class="series-meta">Christopher Creamer (Thrax) — Orderflow &amp; Footprint Serisi • Bölüm 6 / 6</div>
+      <button type="button" id="themeToggle">Koyu Tema</button>
+    </div>
+
+    <div class="hero-grid">
+      <div>
+        <h1>Psikoloji, Back-End Tightening ve Hayatta Kalma</h1>
+        <p>En iyi Footprint kurulumu bile tek bir kontrolsüz günde hesabını sıfırlamanı engelleyemez. Bu son bölümde A/B/C oyun kavramını, kayıpları durduran "Back-End Tightening" kurallarını ve ilk fonlu ödemeden sonraki büyüme tuzağından nasıl kaçacağını öğreneceksin.</p>
+        <div class="hero-stats">
+          <div class="stat-pill">3 Video</div>
+          <div class="stat-pill">2 Modül</div>
+          <div class="stat-pill">2 İnteraktif Araç</div>
+          <div class="stat-pill">Önkoşul: Bölüm 1–5</div>
+        </div>
+      </div>
+
+      <div class="legend-card">
+        <h3>Seri Renk Anlamları</h3>
+        <div class="legend-row"><span class="swatch" style="background: var(--band);"></span><span>Yeşil bant: Güvenli işlem bölgesi</span></div>
+        <div class="legend-row"><span class="swatch" style="background: var(--blue);"></span><span>Mavi: A-Game istikrarı / Korunan sermaye</span></div>
+        <div class="legend-row"><span class="swatch" style="background: var(--warm);"></span><span>Turuncu: C-Game tehlikesi / İntikam işlemi</span></div>
+        <div class="legend-row"><span class="swatch" style="background: var(--accent);"></span><span>Pembe: Sert Kapatma (Hard Shutdown) Eşiği</span></div>
+      </div>
+    </div>
+
+    <div class="hero-interactive">
+      <div class="hero-controls">
+        <button type="button" class="hero-sc-btn active" data-sc="tight">Back-End Tightening Açık (C-Game Kesilir)</button>
+        <button type="button" class="hero-sc-btn" data-sc="loose">Kontrolsüz Bırakılmış (C-Game Çöküşü)</button>
+      </div>
+      <div class="svg-box" id="heroSvgBox"></div>
+      <div class="svg-caption">
+        <span id="heroExplain">Sert günlük zarar ve işlem limiti sayesinde kötü günler küçük kalır; sermaye eğrisi istikrarlı yükselir.</span>
+        <span>temsili, gerçek veri değil</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap main-grid">
+  <aside class="sidebar">
+    <div class="progress-head" id="progressText">0 / 2 modül tamamlandı</div>
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    <ul class="nav-list">
+      <li class="nav-item" data-mod="m1"><a href="#m1"><span class="nav-dot"></span>Modül 1: A/B/C Oyun &amp; Back-End</a></li>
+      <li class="nav-item" data-mod="m2"><a href="#m2"><span class="nav-dot"></span>Modül 2: Hayatta Kalma &amp; Ölçek</a></li>
+    </ul>
+  </aside>
+
+  <div>
+    <!-- MODÜL 1 -->
+    <section class="module" id="m1">
+      <div class="mod-header">
+        <div>
+          <span class="mod-tag">Modül 1</span>
+          <h2>A / B / C Oyunu ve Back-End Tightening</h2>
+        </div>
+        <button type="button" class="mod-done-btn" data-done="m1">Tamamladım</button>
+      </div>
+
+      <div class="mod-split">
+        <div>
+          <p>Çoğu yatırımcı sadece "daha iyi giriş" (front-end) arar; oysa hesabı büyüten şey en kötü günlerini yani <strong>C-Game</strong> oturumlarını kontrol altına almaktır (<strong>Back-End Tightening</strong>).</p>
+          <p><strong>A-Game:</strong> Kurallara sadık, sabırlı ve planlı olduğun gün.<br>
+          <strong>B-Game:</strong> Yorgunluk veya ufak tereddütlerin olduğu ortalama gün.<br>
+          <strong>C-Game:</strong> Kaybı geri alma hırsıyla (intikam işlemi) arka arkaya tuşa bastığın tehlikeli gün.</p>
+          <p>Creamer'ın çözümü kesindir: <strong>günlük zarar limiti</strong> ve <strong>günlük maksimum işlem limiti</strong> belirle; bu sınır aşıldığı an platformu kapat ve masadan kalk.</p>
+        </div>
+
+        <div class="tool-card">
+          <h3>Günlük Kapatma Kontrol Listesi</h3>
+          <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:12px;">
+            <label style="display:flex; gap:10px; align-items:center; font-weight:700;"><input type="checkbox" class="rule-chk" data-rk="r1"> Günlük maks. zarar limitini belirledim</label>
+            <label style="display:flex; gap:10px; align-items:center; font-weight:700;"><input type="checkbox" class="rule-chk" data-rk="r2"> Günlük maks. işlem sayısını (ör. 2–3) kilitledim</label>
+            <label style="display:flex; gap:10px; align-items:center; font-weight:700;"><input type="checkbox" class="rule-chk" data-rk="r3"> Chop ortamında işlem açmıyorum</label>
+            <label style="display:flex; gap:10px; align-items:center; font-weight:700;"><input type="checkbox" class="rule-chk" data-rk="r4"> Limit dolduğunda ekranı kapatıp uzaklaşıyorum</label>
+          </div>
+          <button type="button" id="copyChecklistBtn">Kuralları Panoya Kopyala</button>
+          <div id="copyMsg" style="font-size:13.5px; color:var(--blue); font-weight:700; margin-top:6px; min-height:18px;"></div>
+        </div>
+      </div>
+
+      <div class="quiz-box" data-quiz="q1">
+        <h3>Mini Kontrol</h3>
+        <div class="quiz-q">
+          <p>1. "Back-End Tightening" kavramı temel olarak neyi hedefler?</p>
+          <div class="quiz-opts">
+            <button type="button" class="quiz-btn" data-ok="1" data-msg="Doğru! Sert zarar ve işlem limitleriyle felaket niteliğindeki C-Game günlerini sistemden çıkarır.">C-Game günlerindeki büyük kayıpları sert kurallarla kesmeyi</button>
+            <button type="button" class="quiz-btn" data-ok="0" data-msg="Yanlış. Daha fazla giriş sinyali eklemek front-end ile ilgilidir.">Her mumda daha fazla işlem açmayı</button>
+          </div>
+          <div class="quiz-fb"></div>
+        </div>
+      </div>
+
+      <div class="source-links">
+        Kaynak video: <a href="https://www.youtube.com/watch?v=PkzTQ2_0vpw" target="_blank" rel="noopener">Complete Orderflow Trading Course (AR Model - Psychology)</a>
+      </div>
+    </section>
+
+    <!-- MODÜL 2 -->
+    <section class="module" id="m2">
+      <div class="mod-header">
+        <div>
+          <span class="mod-tag">Modül 2</span>
+          <h2>Hayatta Kalma ve İlk Ödeme (First-Payout) Tuzağı</h2>
+        </div>
+        <button type="button" class="mod-done-btn" data-done="m2">Tamamladım</button>
+      </div>
+
+      <div class="mod-split">
+        <div>
+          <p>Tutarlılık her gün yeşil kapatmak değildir; <strong>felaket günlerini sıfırlamaktır</strong>. Piyasada istatistiksel kayıp serileri (varyans) kaçınılmazdır. Önemli olan o seriden hesabın zarar görmeden çıkabilmektir.</p>
+          <p>Creamer yeni fonlu hesap sahiplerinin düştüğü <strong>"İlk Ödeme Tuzağı"</strong>nı uyarır: İlk çekimini alır almaz kontrat boyutunu hemen büyütme. Önce küçük boyutta birkaç ay boyunca varyansı atlatabildiğini ve kurallara sadık kaldığını kanıtla.</p>
+        </div>
+
+        <div class="tool-card">
+          <h3>İnteraktif Planlayıcı: Risk ve Limit Hesabı</h3>
+          <div style="margin-bottom:10px;">
+            <label for="accStop" style="font-size:13.5px; font-weight:700;">Toplam Hesap Koruma / Drawdown Limiti ($)</label>
+            <input type="number" class="num-input" id="accStop" value="2000" step="100">
+          </div>
+          <div style="margin-bottom:10px;">
+            <label for="dayRisk" style="font-size:13.5px; font-weight:700;">Günlük Maksimum Zarar Limitin ($)</label>
+            <input type="number" class="num-input" id="dayRisk" value="200" step="25">
+          </div>
+          <div id="surviveOut" style="padding:10px 12px; border-radius:8px; background:var(--panel); border:1.5px solid var(--line); font-weight:800;"></div>
+        </div>
+      </div>
+
+      <div class="important-box">
+        <strong>Önemli</strong>
+        İlk ödemeni aldıktan sonra hemen kontrat artırmak, sıradan bir kayıp serisinde hesabı sıfırlamana yol açabilir. Hayatta kalmak her zaman hızlı büyümekten önce gelir.
+      </div>
+
+      <div class="quiz-box" data-quiz="q2">
+        <h3>Mini Kontrol</h3>
+        <div class="quiz-q">
+          <p>1. İlk fonlu hesap ödemesini (first payout) aldıktan sonra neden hemen boyut büyütülmemelidir?</p>
+          <div class="quiz-opts">
+            <button type="button" class="quiz-btn" data-ok="1" data-msg="Doğru! Önce istatistiksel kayıp serilerini (varyansı) atlatacak dayanıklılık kanıtlanmalıdır.">Varyansı atlatabilecek disiplin ve yastık henüz kanıtlanmadığı için</button>
+            <button type="button" class="quiz-btn" data-ok="0" data-msg="Yanlış. Brokerlar ödeme sonrası kontrat sınırı koyduğu için değil, risk yönetimi içindir.">Broker ödeme sonrası işlemi yasakladığı için</button>
+          </div>
+          <div class="quiz-fb"></div>
+        </div>
+      </div>
+
+      <div class="source-links">
+        Kaynak videolar:
+        <a href="https://www.youtube.com/watch?v=PkzTQ2_0vpw" target="_blank" rel="noopener">Complete Orderflow Trading Course</a> •
+        <a href="https://www.youtube.com/watch?v=UA672zg7RSU" target="_blank" rel="noopener">Not Trading is Part of the Edge</a>
+      </div>
+    </section>
+
+    <section class="glossary-section" id="sozluk">
+      <h2>Bölüm 6 Sözlüğü</h2>
+      <input type="search" class="search-input" id="glossarySearch" placeholder="Terim ara (ör. C-Game, Varyans)...">
+      <div class="glossary-grid" id="glossaryGrid"></div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="footer-nav">
+        <a class="btn-link" href="bolum-5.html">Önceki: Bölüm 5</a>
+        <a class="btn-link" href="index.html">Seri Ana Sayfası</a>
+      </div>
+      <div style="font-size:14px; font-weight:700; color:var(--muted);">Kaynak: Christopher Creamer | Orderflow Trader</div>
+    </div>
+    <p class="disclaimer">Sorumluluk Notu: Bu içerik yalnızca eğitim amaçlıdır. Yatırım tavsiyesi değildir.</p>
+  </div>
+</footer>
+
+<script>
+{
+  const PREFIX = 'b6_';
+  const MODS = ['m1', 'm2'];
+  const GLOSSARY = [
+    { en: 'A / B / C-Game', tr: 'Oyun Seviyeleri', desc: 'Yatırımcının en disiplinli (A) halinden duygusal ve kontrolsüz (C) haline kadar olan performans durumu.' },
+    { en: 'Back-End Tightening', tr: 'Arka Ucu Sıkılaştırma', desc: 'Kayıpları sınırlamak için günlük zarar ve işlem sayısı limitleri koyup uymak.' },
+    { en: 'Hard Shutdown Rule', tr: 'Sert Kapatma Kuralı', desc: 'Günlük limit dolduğunda istisnasız platformu kapatıp uzaklaşma kuralı.' },
+    { en: 'Variance', tr: 'Varyans (Dağılım)', desc: 'Kazanan bir stratejide bile doğal olarak arka arkaya gelebilen kayıp serileri.' }
+  ];
+
+  function safeGet(k, def) { try { const v = localStorage.getItem(PREFIX + k); return v === null ? def : v; } catch (e) { return def; } }
+  function safeSet(k, v) { try { localStorage.setItem(PREFIX + k, v); } catch (e) {} }
+
+  const root = document.documentElement, themeBtn = document.getElementById('themeToggle');
+  function applyTheme(t) {
+    if (t === 'dark') root.setAttribute('data-theme', 'dark'); else root.removeAttribute('data-theme');
+    themeBtn.textContent = t === 'dark' ? 'Açık Tema' : 'Koyu Tema';
+  }
+  let curTheme = safeGet('theme', '');
+  if (!curTheme) { try { curTheme = localStorage.getItem('of_theme') || 'light'; } catch (e) { curTheme = 'light'; } }
+  applyTheme(curTheme);
+  themeBtn.addEventListener('click', () => {
+    curTheme = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    safeSet('theme', curTheme); try { localStorage.setItem('of_theme', curTheme); } catch (e) {}
+    applyTheme(curTheme); drawHero();
+  });
+
+  function updateProgress() {
+    let c = 0;
+    MODS.forEach(m => {
+      const ok = safeGet('done_' + m, '0') === '1'; if (ok) c++;
+      const btn = document.querySelector(`.mod-done-btn[data-done="${m}"]`), nav = document.querySelector(`.nav-item[data-mod="${m}"]`);
+      if (btn) { btn.classList.toggle('active', ok); btn.textContent = ok ? 'Tamamlandı' : 'Tamamladım'; }
+      if (nav) nav.classList.toggle('done', ok);
+    });
+    document.getElementById('progressText').textContent = `${c} / ${MODS.length} modül tamamlandı`;
+    document.getElementById('progressFill').style.width = `${(c / MODS.length) * 100}%`;
+  }
+  document.querySelectorAll('.mod-done-btn').forEach(b => b.addEventListener('click', () => {
+    const m = b.getAttribute('data-done');
+    safeSet('done_' + m, safeGet('done_' + m, '0') === '1' ? '0' : '1');
+    updateProgress();
+  }));
+  updateProgress();
+
+  // Checklist save & copy
+  document.querySelectorAll('.rule-chk').forEach(chk => {
+    const k = chk.getAttribute('data-rk');
+    chk.checked = safeGet('chk_' + k, '0') === '1';
+    chk.addEventListener('change', () => safeSet('chk_' + k, chk.checked ? '1' : '0'));
+  });
+  document.getElementById('copyChecklistBtn').addEventListener('click', () => {
+    const lines = Array.from(document.querySelectorAll('.rule-chk')).map(c => (c.checked ? '[x] ' : '[ ] ') + c.parentElement.textContent.trim());
+    const txt = 'Günlük İşlem Güvenlik Kurallarım:\n' + lines.join('\n');
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(() => { document.getElementById('copyMsg').textContent = 'Panoya kopyalandı.'; });
+    } else {
+      document.getElementById('copyMsg').textContent = 'Kurallar kaydedildi.';
+    }
+  });
+
+  // Survival Calc
+  const accStop = document.getElementById('accStop'), dayRisk = document.getElementById('dayRisk');
+  function calcSurv() {
+    const tot = Math.max(100, Number(accStop.value) || 0);
+    const dr = Math.max(10, Number(dayRisk.value) || 1);
+    const days = Math.floor(tot / dr);
+    const out = document.getElementById('surviveOut');
+    out.textContent = `Arka arkaya ${days} maksimum kayıp gününe dayanabilirsin.`;
+    out.style.color = days >= 8 ? cssVar('--blue') : cssVar('--warm');
+  }
+  accStop.addEventListener('input', calcSurv);
+  dayRisk.addEventListener('input', calcSurv);
+  calcSurv();
+
+  document.querySelectorAll('.quiz-box').forEach(box => box.querySelectorAll('.quiz-q').forEach(q => {
+    const btns = q.querySelectorAll('.quiz-btn'), fb = q.querySelector('.quiz-fb');
+    btns.forEach(b => b.addEventListener('click', () => {
+      btns.forEach(x => x.classList.remove('correct', 'wrong'));
+      const ok = b.getAttribute('data-ok') === '1';
+      b.classList.add(ok ? 'correct' : 'wrong');
+      fb.textContent = b.getAttribute('data-msg'); fb.className = 'quiz-fb ' + (ok ? 'ok' : 'err');
+    }));
+  }));
+
+  const gGrid = document.getElementById('glossaryGrid');
+  function renderGlossary(q) {
+    const f = q.trim().toLowerCase(); gGrid.innerHTML = '';
+    GLOSSARY.filter(i => !f || i.en.toLowerCase().includes(f) || i.tr.toLowerCase().includes(f) || i.desc.toLowerCase().includes(f))
+      .forEach(i => { const d = document.createElement('div'); d.className = 'glossary-item'; d.innerHTML = `<strong>${i.en}</strong><span>${i.tr}</span><p>${i.desc}</p>`; gGrid.appendChild(d); });
+  }
+  document.getElementById('glossarySearch').addEventListener('input', e => renderGlossary(e.target.value));
+  renderGlossary('');
+
+  function cssVar(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+  function makeSvg(w, h) {
+    const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    s.setAttribute('viewBox', `0 0 ${w} ${h}`); s.setAttribute('width', '100%'); s.setAttribute('height', h); s.style.display = 'block';
+    return s;
+  }
+  function el(t, a, txt) { const n = document.createElementNS('http://www.w3.org/2000/svg', t); for (const k in a) n.setAttribute(k, a[k]); if (txt !== undefined) n.textContent = txt; return n; }
+  function label(x, y, txt, col, anchor = 'start', sz = 13) {
+    return el('text', { x, y, fill: col, 'font-size': sz, 'font-weight': '700', 'font-family': 'Overpass, sans-serif', 'text-anchor': anchor, stroke: cssVar('--panel'), 'stroke-width': '4', 'paint-order': 'stroke' }, txt);
+  }
+
+  let heroSc = 'tight';
+  document.querySelectorAll('.hero-sc-btn').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.hero-sc-btn').forEach(x => x.classList.remove('active'));
+    b.classList.add('active'); heroSc = b.getAttribute('data-sc');
+    document.getElementById('heroExplain').textContent = heroSc === 'tight'
+      ? 'Sert günlük zarar ve işlem limiti sayesinde kötü günler küçük kalır; sermaye eğrisi istikrarlı yükselir.'
+      : 'Limit olmayan tek bir C-Game günü, haftalarca toplanan A-Game kârını tek seferde siler.';
+    drawHero();
+  }));
+
+  function drawHero() {
+    const box = document.getElementById('heroSvgBox');
+    const w = Math.max(300, Math.round(box.clientWidth || 700)), h = 165;
+    const svg = makeSvg(w, h);
+    const blue = cssVar('--blue'), warm = cssVar('--warm'), accent = cssVar('--accent'), line = cssVar('--line');
+    svg.appendChild(el('line', { x1: 20, y1: 115, x2: w - 20, y2: 115, stroke: line, 'stroke-width': 1.5, 'stroke-dasharray': '5 4' }));
+    if (heroSc === 'tight') {
+      svg.appendChild(el('path', { d: `M 24 115 L ${w*0.25} 88 L ${w*0.4} 98 L ${w*0.65} 62 L ${w*0.8} 72 L ${w-28} 32`, fill: 'none', stroke: blue, 'stroke-width': 4 }));
+      svg.appendChild(label(w - 28, 24, 'Kayıplar Sınırlı, Eğri Yukarı', blue, 'end', 13));
+    } else {
+      svg.appendChild(el('path', { d: `M 24 115 L ${w*0.25} 88 L ${w*0.55} 65 L ${w*0.72} 148 L ${w-28} 156`, fill: 'none', stroke: warm, 'stroke-width': 4 }));
+      svg.appendChild(el('circle', { cx: w * 0.72, cy: 148, r: 8, fill: accent }));
+      svg.appendChild(label(w - 28, 138, 'Tek C-Game Günü Tüm Kârı Sildi', warm, 'end', 13));
+    }
+    box.innerHTML = ''; box.appendChild(svg);
+  }
+
+  const ro = new ResizeObserver(() => drawHero());
+  ro.observe(document.getElementById('heroSvgBox'));
+  drawHero();
+}
+</script>
+</body>
+</html>

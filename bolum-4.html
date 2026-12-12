@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bölüm 4: Opsiyon Bağlamı — Gamma (GEX) ve İşlem Seçiciliği</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f7faf5; --text: #162620; --muted: #4d6158;
+    --band: #c5e0cd; --band-light: #e7f3eb; --panel: #ffffff;
+    --line: #d3dfd5; --warm: #a8551b; --accent: #d6127e; --blue: #1c6d88;
+    --btn-active-bg: #162620; --btn-active-text: #f7faf5;
+  }
+  [data-theme="dark"] {
+    --bg: #0e1b17; --text: #e3efe9; --muted: #9bb2a7;
+    --band: #1c4232; --band-light: #143025; --panel: #13261f;
+    --line: #2a4a3c; --warm: #e0925a; --accent: #ff5aab; --blue: #62c3de;
+    --btn-active-bg: #e3efe9; --btn-active-text: #0e1b17;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; background: var(--bg); color: var(--text);
+    font-family: 'Overpass', system-ui, -apple-system, sans-serif;
+    font-size: 16.5px; line-height: 1.62; overflow-x: hidden;
+  }
+  a { color: var(--blue); text-decoration: underline; text-underline-offset: 3px; }
+  h1, h2, h3, h4 { margin: 0 0 12px 0; font-weight: 800; line-height: 1.08; letter-spacing: -0.02em; }
+  h1 { font-size: clamp(30px, 4.4vw, 48px); }
+  h2 { font-size: clamp(24px, 3vw, 32px); }
+  h3 { font-size: clamp(19px, 2.2vw, 22px); }
+  p { margin: 0 0 14px 0; max-width: 66ch; }
+  button {
+    font-family: inherit; font-size: 15px; font-weight: 700; min-height: 44px; padding: 10px 16px;
+    border-radius: 8px; border: 1.5px solid var(--text); background: var(--panel); color: var(--text);
+    cursor: pointer; transition: background 0.15s, color 0.15s;
+  }
+  button:hover { background: var(--band-light); }
+  button.active { background: var(--btn-active-bg); color: var(--btn-active-text); }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 20px; }
+
+  .hero-band { background: var(--band); border-bottom: 1.5px solid var(--line); padding: 28px 0 32px; }
+  .hero-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+  .series-meta { font-size: 14px; font-weight: 700; color: var(--muted); }
+  .hero-grid { display: grid; grid-template-columns: 1.5fr 1fr; gap: 24px; align-items: start; }
+  .hero-stats { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+  .stat-pill { background: var(--panel); border: 1.5px solid var(--line); border-radius: 8px; padding: 7px 12px; font-size: 14px; font-weight: 700; }
+  .legend-card { background: var(--panel); border: 1.5px solid var(--line); border-radius: 10px; padding: 16px 18px; }
+  .legend-card h3 { font-size: 16px; margin-bottom: 10px; }
+  .legend-row { display: flex; align-items: center; gap: 10px; font-size: 14px; margin-bottom: 7px; }
+  .swatch { width: 14px; height: 14px; border-radius: 3px; flex-shrink: 0; }
+  .hero-interactive { margin-top: 24px; background: var(--panel); border: 1.5px solid var(--line); border-radius: 12px; padding: 18px; }
+  .hero-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .svg-box { width: 100%; overflow: hidden; }
+  .svg-caption { font-size: 13.5px; color: var(--muted); margin-top: 8px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+  .main-grid { display: grid; grid-template-columns: 260px 1fr; gap: 32px; padding: 32px 0 56px; align-items: start; }
+  .sidebar { position: sticky; top: 16px; background: var(--panel); border: 1.5px solid var(--line); border-radius: 12px; padding: 16px; }
+  .progress-head { font-size: 14px; font-weight: 700; margin-bottom: 8px; }
+  .progress-track { height: 8px; background: var(--band-light); border-radius: 99px; overflow: hidden; margin-bottom: 16px; border: 1px solid var(--line); }
+  .progress-fill { height: 100%; background: var(--blue); width: 0%; transition: width 0.25s; }
+  .nav-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .nav-item a { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 8px; text-decoration: none; color: var(--text); font-weight: 600; font-size: 14.5px; }
+  .nav-item a:hover { background: var(--band-light); }
+  .nav-dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--muted); flex-shrink: 0; }
+  .nav-item.done .nav-dot { background: var(--blue); border-color: var(--blue); }
+
+  .module { background: var(--panel); border: 1.5px solid var(--line); border-radius: 14px; padding: 26px; margin-bottom: 28px; }
+  .mod-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; flex-wrap: wrap; border-bottom: 1.5px solid var(--line); padding-bottom: 16px; margin-bottom: 20px; }
+  .mod-tag { display: inline-block; font-size: 13.5px; font-weight: 800; color: var(--blue); margin-bottom: 6px; }
+  .mod-split { display: grid; grid-template-columns: 1.05fr 1fr; gap: 24px; align-items: start; margin-bottom: 20px; }
+  .tool-card { background: var(--band-light); border: 1.5px solid var(--line); border-radius: 10px; padding: 16px; }
+  .big-result { font-size: 30px; font-weight: 800; line-height: 1.1; margin: 8px 0 4px; }
+  .formula-note { font-size: 13.5px; color: var(--muted); margin-bottom: 12px; }
+  .range-row { margin: 10px 0; }
+  .range-row label { display: flex; justify-content: space-between; font-weight: 700; font-size: 14.5px; margin-bottom: 4px; }
+  .range-row input[type="range"] { width: 100%; accent-color: var(--blue); }
+
+  .concept-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 16px 0; }
+  .concept-card { background: var(--bg); border: 1.5px solid var(--line); border-radius: 10px; padding: 14px; }
+  .concept-card h4 { font-size: 16px; margin-bottom: 6px; color: var(--blue); }
+  .concept-card p { font-size: 14.5px; margin: 0; }
+  .example-box { background: var(--band-light); border-left: 4px solid var(--blue); border-radius: 8px; padding: 14px 16px; margin: 16px 0; }
+  .example-box strong { display: block; margin-bottom: 4px; color: var(--blue); }
+  .important-box { background: var(--bg); border-left: 4px solid var(--accent); border-radius: 8px; padding: 14px 16px; margin: 16px 0; }
+  .important-box strong { display: block; margin-bottom: 4px; color: var(--accent); }
+
+  table.data-table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 15px; }
+  .data-table th, .data-table td { text-align: left; padding: 11px 12px; border-bottom: 1.5px solid var(--line); }
+  .data-table th { background: var(--band-light); font-weight: 800; }
+
+  .quiz-box { border-top: 1.5px solid var(--line); padding-top: 18px; margin-top: 20px; }
+  .quiz-q { margin-bottom: 16px; }
+  .quiz-q p { font-weight: 700; margin-bottom: 8px; }
+  .quiz-opts { display: flex; flex-wrap: wrap; gap: 8px; }
+  .quiz-btn { min-height: 44px; text-align: left; font-weight: 600; }
+  .quiz-btn.correct { background: var(--blue); color: #ffffff; border-color: var(--blue); }
+  .quiz-btn.wrong { background: var(--warm); color: #ffffff; border-color: var(--warm); }
+  .quiz-fb { font-size: 14.5px; margin-top: 6px; font-weight: 600; min-height: 20px; }
+  .quiz-fb.ok { color: var(--blue); }
+  .quiz-fb.err { color: var(--warm); }
+  .source-links { margin-top: 18px; padding-top: 12px; border-top: 1px dashed var(--line); font-size: 14px; color: var(--muted); }
+
+  .glossary-section { background: var(--panel); border: 1.5px solid var(--line); border-radius: 14px; padding: 26px; margin-bottom: 36px; }
+  .search-input { width: 100%; max-width: 420px; min-height: 44px; padding: 10px 14px; border-radius: 8px; border: 1.5px solid var(--text); background: var(--bg); color: var(--text); font-family: inherit; font-size: 15.5px; margin-bottom: 16px; }
+  .glossary-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+  .glossary-item { background: var(--bg); border: 1.5px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .glossary-item strong { display: block; font-size: 15.5px; }
+  .glossary-item span { display: block; font-size: 13.5px; color: var(--blue); font-weight: 700; margin-bottom: 4px; }
+  .glossary-item p { font-size: 14px; margin: 0; color: var(--muted); }
+
+  footer { background: var(--band); border-top: 1.5px solid var(--line); padding: 28px 0; }
+  .footer-grid { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .footer-nav { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn-link { display: inline-flex; align-items: center; min-height: 44px; padding: 10px 16px; border-radius: 8px; border: 1.5px solid var(--text); background: var(--panel); color: var(--text); text-decoration: none; font-weight: 700; }
+  .btn-link:hover { background: var(--band-light); }
+  .disclaimer { margin-top: 16px; font-size: 13.5px; color: var(--muted); max-width: 78ch; }
+
+  @media (max-width: 900px) {
+    .hero-grid, .main-grid, .mod-split { grid-template-columns: 1fr; }
+    .sidebar { position: static; }
+    .nav-list { flex-direction: row; overflow-x: auto; padding-bottom: 6px; }
+    .nav-item { flex-shrink: 0; }
+  }
+  @media (max-width: 560px) {
+    .wrap { padding: 0 14px; }
+    .module { padding: 18px 14px; }
+    table.data-table thead { display: none; }
+    table.data-table, table.data-table tbody, table.data-table tr, table.data-table td { display: block; width: 100%; }
+    table.data-table tr { border: 1.5px solid var(--line); border-radius: 8px; margin-bottom: 10px; padding: 8px 10px; background: var(--bg); }
+    table.data-table td { border: none; padding: 4px 0; }
+    table.data-table td::before { content: attr(data-label) ": "; font-weight: 800; color: var(--muted); }
+  }
+</style>
+</head>
+<body>
+
+<header class="hero-band">
+  <div class="wrap">
+    <div class="hero-top">
+      <div class="series-meta">Christopher Creamer (Thrax) — Orderflow &amp; Footprint Serisi • Bölüm 4 / 6</div>
+      <button type="button" id="themeToggle">Koyu Tema</button>
+    </div>
+
+    <div class="hero-grid">
+      <div>
+        <h1>Opsiyon Bağlamı: Gamma (GEX) ve İşlem Seçiciliği</h1>
+        <p>Vadeli kontratların (NQ/MNQ) hareketi yalnızca grafikteki desteklere bağlı değildir; opsiyon piyasa yapıcılarının zorunlu hedge işlemleri günün oynaklığını doğrudan şekillendirir. Bu bölümde Gamma rejimlerini ve işlem açmamanın neden bir pozisyon olduğunu öğreneceksin.</p>
+        <div class="hero-stats">
+          <div class="stat-pill">2 Video</div>
+          <div class="stat-pill">2 Modül</div>
+          <div class="stat-pill">2 İnteraktif Araç</div>
+          <div class="stat-pill">Önkoşul: Bölüm 1–3</div>
+        </div>
+      </div>
+
+      <div class="legend-card">
+        <h3>Seri Renk Anlamları</h3>
+        <div class="legend-row"><span class="swatch" style="background: var(--band);"></span><span>Yeşil bant: Call Wall / Put Wall duvar bölgesi</span></div>
+        <div class="legend-row"><span class="swatch" style="background: var(--blue);"></span><span>Mavi: Pozitif Gamma (Denge) / Pozitif beklenti</span></div>
+        <div class="legend-row"><span class="swatch" style="background: var(--warm);"></span><span>Turuncu: Negatif Gamma (Genişleme) / Chop riski</span></div>
+        <div class="legend-row"><span class="swatch" style="background: var(--accent);"></span><span>Pembe: HVL (Gamma Flip) eşiği</span></div>
+      </div>
+    </div>
+
+    <div class="hero-interactive">
+      <div class="hero-controls">
+        <button type="button" class="hero-sc-btn active" data-sc="pos">Pozitif Gamma Rejimi</button>
+        <button type="button" class="hero-sc-btn" data-sc="neg">Negatif Gamma Rejimi</button>
+      </div>
+      <div class="svg-box" id="heroSvgBox"></div>
+      <div class="svg-caption">
+        <span id="heroExplain">Pozitif Gamma: Opsiyon piyasa yapıcıları yükselişte satıp düşüşte alır; volatilite baskılanır, fiyat duvarlar arasında döner.</span>
+        <span>temsili, gerçek veri değil</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap main-grid">
+  <aside class="sidebar">
+    <div class="progress-head" id="progressText">0 / 2 modül tamamlandı</div>
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    <ul class="nav-list">
+      <li class="nav-item" data-mod="m1"><a href="#m1"><span class="nav-dot"></span>Modül 1: Gamma (GEX)</a></li>
+      <li class="nav-item" data-mod="m2"><a href="#m2"><span class="nav-dot"></span>Modül 2: İşlem Seçiciliği</a></li>
+    </ul>
+  </aside>
+
+  <div>
+    <!-- MODÜL 1 -->
+    <section class="module" id="m1">
+      <div class="mod-header">
+        <div>
+          <span class="mod-tag">Modül 1</span>
+          <h2>Gamma (GEX) Seviyeleri Nasıl Çalışır?</h2>
+        </div>
+        <button type="button" class="mod-done-btn" data-done="m1">Tamamladım</button>
+      </div>
+
+      <div class="mod-split">
+        <div>
+          <p>Opsiyon piyasa yapıcıları (dealers) yön tahmini yaparak para kazanmak istemez; risklerini sıfırlamak (delta-nötr kalmak) için QQQ ve NDX opsiyonlarına karşılık NQ/MNQ vadeli kontratlarında sürekli alım-satım (hedge) yaparlar.</p>
+          <p><strong>Pozitif Gamma</strong> ortamında dealer'lar fiyat yükseldikçe satar, düştükçe alır (fiyata ters hareket ederler). Bu da piyasayı sakinleştirir, kırılımları zorlaştırır ve <strong>ortalamaya dönüşü (rotasyon)</strong> destekler; bu günlerde kârı daha çabuk almalısın.</p>
+          <p><strong>Negatif Gamma</strong> ortamında ise dealer'lar fiyatla aynı yönde hedge yapmak zorunda kalır. Yükselişe alım, düşüşe satış eklerler. Hareketler büyür (genişleme); kazanan işlemlere nefes alanı (runner) bırakmak gerekir.</p>
+        </div>
+
+        <div class="tool-card">
+          <h3>GEX Haritası (Tanuki Trade Seviyeleri)</h3>
+          <div class="svg-box" id="mod1SvgBox"></div>
+          <div class="svg-caption">
+            <span>Call Wall (C1) tavan, Put Wall (P1) taban, HVL ise rejim değişim çizgisidir.</span>
+            <span>temsili, gerçek veri değil</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="concept-grid">
+        <div class="concept-card">
+          <h4>Call Wall (C1) &amp; Put Wall (P1)</h4>
+          <p>En yoğun opsiyon gamma duvarları. Fiyat buralara yaklaşınca genelde yavaşlar veya tepki verir.</p>
+        </div>
+        <div class="concept-card">
+          <h4>Gamma Flip / HVL</h4>
+          <p>Pozitif ve negatif gamma rejimleri arasındaki sınır çizgisi (High Volume Line).</p>
+        </div>
+        <div class="concept-card">
+          <h4>Aktif vs. Ölü Gamma</h4>
+          <p>Her çizgi canlı değildir; gerçek açık pozisyon (open interest) ve hacmi olan aktif seviyeleri izle.</p>
+        </div>
+      </div>
+
+      <div class="example-box">
+        <strong>Videodaki Örnek (CPI Cuma Günü)</strong>
+        CPI verisinin açıklandığı Cuma günü NQ vadeli grafikte <strong>25450 (C1)</strong> ve <strong>25360 (C2)</strong> seviyeleri pozitif gamma duvarlarıydı. Creamer pozitif gamma rejiminde olduğu için kırılım (breakout) işlemlerini pas geçti; başarısız kırılım sonrası ortalamaya dönüş short işlemi açarak <strong>150 puanlık</strong> düşüşü yakaladı.
+      </div>
+
+      <div class="important-box">
+        <strong>Önemli</strong>
+        GEX seviyesi ile canlı Footprint (Orderflow) verisi birbiriyle çelişirse <strong>her zaman Orderflow kazanır</strong>. GEX bağlam verir, tetiği orderflow çeker.
+      </div>
+
+      <div class="quiz-box" data-quiz="q1">
+        <h3>Mini Kontrol</h3>
+        <div class="quiz-q">
+          <p>1. Pozitif Gamma rejiminde kırılımlar neden daha sık başarısız olur?</p>
+          <div class="quiz-opts">
+            <button type="button" class="quiz-btn" data-ok="1" data-msg="Doğru! Dealer'lar yükselişte satıp düşüşte alarak hareketi bastırırlar.">Dealer'lar fiyata ters yönde hedge yaparak volatiliteyi bastırdığı için</button>
+            <button type="button" class="quiz-btn" data-ok="0" data-msg="Yanlış. Pozitif gammada hacim yok olmaz, tam tersi dengeleyici hedge gelir.">Piyasa tamamen kapandığı için</button>
+          </div>
+          <div class="quiz-fb"></div>
+        </div>
+      </div>
+
+      <div class="source-links">
+        Kaynak video: <a href="https://www.youtube.com/watch?v=luMedeeFVug" target="_blank" rel="noopener">How I Use Gamma and Gex Levels in Futures Trading</a>
+      </div>
+    </section>
+
+    <!-- MODÜL 2 -->
+    <section class="module" id="m2">
+      <div class="mod-header">
+        <div>
+          <span class="mod-tag">Modül 2</span>
+          <h2>İşlem Açmamak da Bir Pozisyondur (Ortam Uyumu)</h2>
+        </div>
+        <button type="button" class="mod-done-btn" data-done="m2">Tamamladım</button>
+      </div>
+
+      <div class="mod-split">
+        <div>
+          <p>Bir trader'ın gerçek avantajı (Edge) şu formülle ölçülür: <strong>(Kazanma Oranı × Ort. Kazanç) - (Kaybetme Oranı × Ort. Kayıp)</strong>. Creamer'a göre bu avantajın 4 parçası vardır: Ortam + Konum + Katılım + Uygulama.</p>
+          <p>3 ana piyasa ortamı vardır: <strong>Başlatıcı Genişleme (Trend)</strong>, <strong>Dengeli Rotasyon (Yatay Bant)</strong> ve <strong>Sıkışma / Düşük Katılım (Chop)</strong>. İç içe geçmiş mumların ve ince likiditenin olduğu Chop ortamında devam stratejileri kötü, scalping ise <strong>"sürtünmeden ölüm"</strong> yaşar.</p>
+          <p>Örneğin normalde ortalama kazancın 5 puan, stopun 4 puanken, Chop ortamında ortalama kazanç 3 puana düşer ama stop hâlâ 4 puan kalır. Matematik eksiye döner. Bu yüzden karar ağacında Ortam, Model, Konum veya Katılımdan biri "Hayır" ise cevap basittir: <strong>işlem açma</strong>.</p>
+        </div>
+
+        <div class="tool-card">
+          <h3>İnteraktif Araç: Beklenti (Expectancy) Hesaplayıcı</h3>
+          <div class="big-result" id="expOut">+0.60 puan / işlem</div>
+          <div class="formula-note">Formül: (Win% × Ort. Kazanç) - (Loss% × Ort. Kayıp)</div>
+          <div class="range-row">
+            <label for="winSl"><span>Kazanma Oranı</span><span id="winLbl">%45</span></label>
+            <input type="range" id="winSl" min="20" max="80" value="45">
+          </div>
+          <div class="range-row">
+            <label for="avgWSl"><span>Ortalama Kazanç (puan)</span><span id="avgWLbl">6</span></label>
+            <input type="range" id="avgWSl" min="2" max="20" value="6">
+          </div>
+          <div class="range-row">
+            <label for="avgLSl"><span>Ortalama Kayıp / Stop (puan)</span><span id="avgLLbl">4</span></label>
+            <input type="range" id="avgLSl" min="2" max="15" value="4">
+          </div>
+          <p id="expNote" style="font-size:14.5px; margin:8px 0 0; font-weight:600;"></p>
+        </div>
+      </div>
+
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Ortam</th>
+            <th>Devam (Continuation)</th>
+            <th>Dönüş (Reversal)</th>
+            <th>Scalping</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td data-label="Ortam"><strong>Başlatıcı Genişleme</strong></td>
+            <td data-label="Devam">Güçlü</td>
+            <td data-label="Dönüş">Yalnızca HTF uçlarında seçici</td>
+            <td data-label="Scalping">Orta</td>
+          </tr>
+          <tr>
+            <td data-label="Ortam"><strong>Dengeli Rotasyon</strong></td>
+            <td data-label="Devam">Zayıf</td>
+            <td data-label="Dönüş">Uç sınırlarda güçlü</td>
+            <td data-label="Scalping">Orta</td>
+          </tr>
+          <tr>
+            <td data-label="Ortam"><strong>Sıkışma / Chop</strong></td>
+            <td data-label="Devam">Kötü</td>
+            <td data-label="Dönüş">Zayıf</td>
+            <td data-label="Scalping">Çok hassas (Sürtünmeden ölüm)</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="quiz-box" data-quiz="q2">
+        <h3>Mini Kontrol</h3>
+        <div class="quiz-q">
+          <p>1. Sıkışma / Chop ortamında scalping neden "sürtünmeden ölüm" riski taşır?</p>
+          <div class="quiz-opts">
+            <button type="button" class="quiz-btn" data-ok="1" data-msg="Doğru! Ortalama kazanç düşerken stop mesafesi aynı kalır ve beklenti eksiye döner.">Ortalama kazanç düşerken stop aynı kalır, matematik bozulur</button>
+            <button type="button" class="quiz-btn" data-ok="0" data-msg="Yanlış. Sorun komisyonlardan çok kazanç/kayıp oranının sıkışmasıdır.">Kaldıraç otomatik sıfırlanır</button>
+          </div>
+          <div class="quiz-fb"></div>
+        </div>
+      </div>
+
+      <div class="source-links">
+        Kaynak video: <a href="https://www.youtube.com/watch?v=UA672zg7RSU" target="_blank" rel="noopener">Not Trading is Part of the Edge</a>
+      </div>
+    </section>
+
+    <section class="glossary-section" id="sozluk">
+      <h2>Bölüm 4 Sözlüğü</h2>
+      <input type="search" class="search-input" id="glossarySearch" placeholder="Terim ara (ör. GEX, HVL, Chop)...">
+      <div class="glossary-grid" id="glossaryGrid"></div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="footer-nav">
+        <a class="btn-link" href="bolum-3.html">Önceki: Bölüm 3</a>
+        <a class="btn-link" href="index.html">Seri Ana Sayfası</a>
+        <a class="btn-link" href="bolum-5.html">Sonraki: Bölüm 5 (ATAS Ayarları ve Giriş Modelleri)</a>
+      </div>
+      <div style="font-size:14px; font-weight:700; color:var(--muted);">Kaynak: Christopher Creamer | Orderflow Trader</div>
+    </div>
+    <p class="disclaimer">Sorumluluk Notu: Bu içerik yalnızca eğitim amaçlıdır. Yatırım tavsiyesi değildir.</p>
+  </div>
+</footer>
+
+<script>
+{
+  const PREFIX = 'b4_';
+  const MODS = ['m1', 'm2'];
+  const GLOSSARY = [
+    { en: 'GEX (Gamma Exposure)', tr: 'Gamma Maruziyeti', desc: 'Opsiyon piyasa yapıcılarının delta-nötr kalmak için yapmak zorunda olduğu hedge baskısı.' },
+    { en: 'Positive Gamma', tr: 'Pozitif Gamma', desc: 'Dealerların yükselişte satıp düşüşte aldığı, volatiliteyi bastıran denge rejimi.' },
+    { en: 'Negative Gamma', tr: 'Negatif Gamma', desc: 'Dealerların fiyatla aynı yönde hedge yaptığı, hareketleri büyüten genişleme rejimi.' },
+    { en: 'Call Wall / Put Wall', tr: 'Call / Put Duvarı', desc: 'En büyük opsiyon gamma yoğunluğunun bulunduğu tavan ve taban seviyeler.' },
+    { en: 'HVL (High Volume Line)', tr: 'Gamma Dönüş Sınırı', desc: 'Pozitif ve negatif gamma rejimlerinin yer değiştirdiği eşik.' },
+    { en: 'Expectancy', tr: 'Matematiksel Beklenti', desc: 'İşlem başına ortalama beklenen kazanç/kayıp değeri.' }
+  ];
+
+  function safeGet(k, def) { try { const v = localStorage.getItem(PREFIX + k); return v === null ? def : v; } catch (e) { return def; } }
+  function safeSet(k, v) { try { localStorage.setItem(PREFIX + k, v); } catch (e) {} }
+
+  const root = document.documentElement, themeBtn = document.getElementById('themeToggle');
+  function applyTheme(t) {
+    if (t === 'dark') root.setAttribute('data-theme', 'dark'); else root.removeAttribute('data-theme');
+    themeBtn.textContent = t === 'dark' ? 'Açık Tema' : 'Koyu Tema';
+  }
+  let curTheme = safeGet('theme', '');
+  if (!curTheme) { try { curTheme = localStorage.getItem('of_theme') || 'light'; } catch (e) { curTheme = 'light'; } }
+  applyTheme(curTheme);
+  themeBtn.addEventListener('click', () => {
+    curTheme = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    safeSet('theme', curTheme); try { localStorage.setItem('of_theme', curTheme); } catch (e) {}
+    applyTheme(curTheme); drawAll();
+  });
+
+  function updateProgress() {
+    let c = 0;
+    MODS.forEach(m => {
+      const ok = safeGet('done_' + m, '0') === '1'; if (ok) c++;
+      const btn = document.querySelector(`.mod-done-btn[data-done="${m}"]`), nav = document.querySelector(`.nav-item[data-mod="${m}"]`);
+      if (btn) { btn.classList.toggle('active', ok); btn.textContent = ok ? 'Tamamlandı' : 'Tamamladım'; }
+      if (nav) nav.classList.toggle('done', ok);
+    });
+    document.getElementById('progressText').textContent = `${c} / ${MODS.length} modül tamamlandı`;
+    document.getElementById('progressFill').style.width = `${(c / MODS.length) * 100}%`;
+  }
+  document.querySelectorAll('.mod-done-btn').forEach(b => b.addEventListener('click', () => {
+    const m = b.getAttribute('data-done');
+    safeSet('done_' + m, safeGet('done_' + m, '0') === '1' ? '0' : '1');
+    updateProgress();
+  }));
+  updateProgress();
+
+  document.querySelectorAll('.quiz-box').forEach(box => box.querySelectorAll('.quiz-q').forEach(q => {
+    const btns = q.querySelectorAll('.quiz-btn'), fb = q.querySelector('.quiz-fb');
+    btns.forEach(b => b.addEventListener('click', () => {
+      btns.forEach(x => x.classList.remove('correct', 'wrong'));
+      const ok = b.getAttribute('data-ok') === '1';
+      b.classList.add(ok ? 'correct' : 'wrong');
+      fb.textContent = b.getAttribute('data-msg'); fb.className = 'quiz-fb ' + (ok ? 'ok' : 'err');
+    }));
+  }));
+
+  const gGrid = document.getElementById('glossaryGrid');
+  function renderGlossary(q) {
+    const f = q.trim().toLowerCase(); gGrid.innerHTML = '';
+    GLOSSARY.filter(i => !f || i.en.toLowerCase().includes(f) || i.tr.toLowerCase().includes(f) || i.desc.toLowerCase().includes(f))
+      .forEach(i => { const d = document.createElement('div'); d.className = 'glossary-item'; d.innerHTML = `<strong>${i.en}</strong><span>${i.tr}</span><p>${i.desc}</p>`; gGrid.appendChild(d); });
+  }
+  document.getElementById('glossarySearch').addEventListener('input', e => renderGlossary(e.target.value));
+  renderGlossary('');
+
+  function cssVar(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+  function makeSvg(w, h) {
+    const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    s.setAttribute('viewBox', `0 0 ${w} ${h}`); s.setAttribute('width', '100%'); s.setAttribute('height', h); s.style.display = 'block';
+    return s;
+  }
+  function el(t, a, txt) { const n = document.createElementNS('http://www.w3.org/2000/svg', t); for (const k in a) n.setAttribute(k, a[k]); if (txt !== undefined) n.textContent = txt; return n; }
+  function label(x, y, txt, col, anchor = 'start', sz = 13) {
+    return el('text', { x, y, fill: col, 'font-size': sz, 'font-weight': '700', 'font-family': 'Overpass, sans-serif', 'text-anchor': anchor, stroke: cssVar('--panel'), 'stroke-width': '4', 'paint-order': 'stroke' }, txt);
+  }
+
+  let gexMode = 'pos';
+  document.querySelectorAll('.hero-sc-btn').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.hero-sc-btn').forEach(x => x.classList.remove('active'));
+    b.classList.add('active'); gexMode = b.getAttribute('data-sc');
+    document.getElementById('heroExplain').textContent = gexMode === 'pos'
+      ? 'Pozitif Gamma: Opsiyon piyasa yapıcıları yükselişte satıp düşüşte alır; volatilite baskılanır, fiyat duvarlar arasında döner.'
+      : 'Negatif Gamma: Opsiyon piyasa yapıcıları fiyat yönünde hedge yapar; düşüşler ve yükselişler hızlanıp genişler.';
+    drawHero();
+  }));
+
+  function drawHero() {
+    const box = document.getElementById('heroSvgBox');
+    const w = Math.max(300, Math.round(box.clientWidth || 700)), h = 175;
+    const svg = makeSvg(w, h);
+    const blue = cssVar('--blue'), warm = cssVar('--warm'), band = cssVar('--band'), txt = cssVar('--text');
+    svg.appendChild(el('rect', { x: 16, y: 20, width: w - 32, height: 26, rx: 5, fill: band }));
+    svg.appendChild(label(24, 38, 'Call Wall (C1)', txt, 'start', 12));
+    svg.appendChild(el('rect', { x: 16, y: 132, width: w - 32, height: 26, rx: 5, fill: band }));
+    svg.appendChild(label(24, 150, 'Put Wall (P1)', txt, 'start', 12));
+
+    if (gexMode === 'pos') {
+      svg.appendChild(el('path', { d: `M 40 120 Q ${w*0.25} 52 ${w*0.5} 122 T ${w-40} 56`, fill: 'none', stroke: blue, 'stroke-width': 3.5 }));
+      svg.appendChild(label(w - 24, 92, 'Sakin Rotasyon (Kârı erken al)', blue, 'end', 13));
+    } else {
+      svg.appendChild(el('path', { d: `M 40 90 L ${w*0.35} 75 L ${w*0.65} 145 L ${w-30} 165`, fill: 'none', stroke: warm, 'stroke-width': 4 }));
+      svg.appendChild(label(w - 24, 72, 'Hızlanan Genişleme (Runner bırak)', warm, 'end', 13));
+    }
+    box.innerHTML = ''; box.appendChild(svg);
+  }
+
+  function drawMod1() {
+    const box = document.getElementById('mod1SvgBox');
+    const w = Math.max(280, Math.round(box.clientWidth || 360)), h = 175;
+    const svg = makeSvg(w, h);
+    const blue = cssVar('--blue'), warm = cssVar('--warm'), accent = cssVar('--accent'), txt = cssVar('--text');
+    svg.appendChild(el('line', { x1: 16, y1: 30, x2: w - 16, y2: 30, stroke: blue, 'stroke-width': 3 }));
+    svg.appendChild(label(16, 22, 'Call Wall (C1) — Üst Sınır', blue, 'start', 12));
+    svg.appendChild(el('line', { x1: 16, y1: 88, x2: w - 16, y2: 88, stroke: accent, 'stroke-width': 2.5, 'stroke-dasharray': '6 4' }));
+    svg.appendChild(label(16, 80, 'HVL / Gamma Flip — Rejim Eşiği', accent, 'start', 12));
+    svg.appendChild(el('line', { x1: 16, y1: 146, x2: w - 16, y2: 146, stroke: warm, 'stroke-width': 3 }));
+    svg.appendChild(label(16, 138, 'Put Wall (P1) — Alt Sınır', warm, 'start', 12));
+    box.innerHTML = ''; box.appendChild(svg);
+  }
+
+  const winSl = document.getElementById('winSl'), avgWSl = document.getElementById('avgWSl'), avgLSl = document.getElementById('avgLSl');
+  function calcExp() {
+    const wr = Number(winSl.value) / 100, lr = 1 - wr;
+    const aw = Number(avgWSl.value), al = Number(avgLSl.value);
+    document.getElementById('winLbl').textContent = '%' + Math.round(wr * 100);
+    document.getElementById('avgWLbl').textContent = aw;
+    document.getElementById('avgLLbl').textContent = al;
+    const exp = wr * aw - lr * al;
+    const out = document.getElementById('expOut');
+    out.textContent = (exp > 0 ? '+' : '') + exp.toFixed(2) + ' puan / işlem';
+    out.style.color = exp > 0 ? cssVar('--blue') : cssVar('--warm');
+    document.getElementById('expNote').textContent = exp > 0
+      ? 'Matematik lehine: Uzun vadede pozitif beklenti.'
+      : 'Matematik aleyhine! Chop ortamında ort. kazanç düşerse işlem açma.';
+  }
+  [winSl, avgWSl, avgLSl].forEach(s => s.addEventListener('input', calcExp));
+  calcExp();
+
+  function drawAll() { drawHero(); drawMod1(); }
+  const ro = new ResizeObserver(() => drawAll());
+  ['heroSvgBox', 'mod1SvgBox'].forEach(id => { const n = document.getElementById(id); if (n) ro.observe(n); });
+  drawAll();
+}
+</script>
+</body>
+</html>
